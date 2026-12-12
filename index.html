@@ -58,7 +58,7 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 var UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 var STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
 var state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank();
-var store={mode:"local"},$=function(id){return document.getElementById(id)};
+var bkMsg="",store={mode:"local"},$=function(id){return document.getElementById(id)};
 function blank(){return{name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
@@ -111,14 +111,23 @@ return f+(state.recipes.length?state.recipes.map(function(r){return recCard(r,tr
 function vPan(){
 var add='<div class="row" style="margin:0"><input id="pi" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd.">'+usel("un",'id="pu"')+'</div><button class="btn" id="addP" style="margin-top:8px">Adicionar à despensa</button><div class="mu" style="margin-top:6px">Deixe a quantidade em branco se não quiser controlar. Se o item já existir, a quantidade é somada.</div>';
 var list=state.pantry.length?state.pantry.map(function(p,k){var u=p.u;return'<div class="pr"><span class="nm">'+esc(p.n)+'</span><button class="sm" data-dec="'+k+'">−</button><input data-pa="'+k+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(u,'data-pu="'+k+'"')+'<button class="sm" data-inc="'+k+'">+</button><button class="sm" data-rp="'+k+'" aria-label="Remover">✕</button></div>'}).join(""):'<div class="empty">Despensa vazia.</div>';
-return'<div class="card">'+add+'</div><div class="card">'+list+(store.mode==="local"?'<div class="mu" style="margin-top:10px">Salvo só neste navegador.</div>':"")+"</div>"}
+return'<div class="card">'+add+'</div><div class="card">'+list+(store.mode==="local"?'<div class="mu" style="margin-top:10px">Salvo só neste navegador.</div>':"")+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Baixe um arquivo com tudo e importe em outro aparelho. Importar substitui o que está neste aparelho.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function render(){
 Array.prototype.forEach.call($("nav").children,function(b){b.className=b.dataset.t===tab?"on":""});
 $("view").innerHTML=tab==="make"?vMake():tab==="rec"?vRec():vPan()}
 $("nav").addEventListener("click",function(e){var t=e.target.dataset&&e.target.dataset.t;if(t){tab=t;render()}});
 var v=$("view");
 v.addEventListener("input",function(e){var d=e.target.dataset;if(d.in)draft.ings[+d.k][d.in]=e.target.value;else if(e.target.id==="rn")draft.name=e.target.value;else if(e.target.id==="rp")draft.prep=e.target.value});
-v.addEventListener("change",function(e){var d=e.target.dataset;
+function doImport(f){
+if(!f)return;var rd=new FileReader();
+rd.onload=function(){try{var d=JSON.parse(rd.result);if(!Array.isArray(d.recipes)||!Array.isArray(d.pantry))throw 0;
+state.recipes=d.recipes;state.pantry=d.pantry;migrate();lsSet();bkMsg="Importado: "+state.recipes.length+" receita(s) e "+state.pantry.length+" item(ns) na despensa."}catch(x){bkMsg="Arquivo inválido. Use um backup exportado por este app."}render()};
+rd.onerror=function(){bkMsg="Não consegui ler o arquivo.";render()};rd.readAsText(f)}
+function doExport(){
+var b=new Blob([JSON.stringify({v:1,recipes:state.recipes,pantry:state.pantry},null,2)],{type:"application/json"}),a=document.createElement("a");
+a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(a.href)},1000);bkMsg="Backup baixado.";render()}
+v.addEventListener("change",function(e){if(e.target.id==="imp"){doImport(e.target.files[0]);return}var d=e.target.dataset;
 if(d.un!==undefined)draft.ings[+d.un].u=e.target.value;
 else if(d.pa!==undefined){state.pantry[+d.pa].a=num(e.target.value);savePantry();render()}
 else if(d.pu!==undefined){state.pantry[+d.pu].u=e.target.value;savePantry();render()}});
@@ -133,6 +142,7 @@ function bump(k,dir){var p=state.pantry[k];p.a=Math.max(0,Math.round(((p.a||0)+d
 v.addEventListener("click",function(e){
 var t=e.target,d=t.dataset||{};
 if(t.id==="addP")addPantry();
+else if(t.id==="exp")doExport();
 else if(d.rp!==undefined){state.pantry.splice(+d.rp,1);savePantry();render()}
 else if(d.inc!==undefined)bump(+d.inc,1);
 else if(d.dec!==undefined)bump(+d.dec,-1);
