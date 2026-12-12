@@ -42,6 +42,7 @@ li.miss{color:var(--mu)}
 li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{content:"? ";color:var(--wn);font-weight:700}
 .n{font-size:.85rem;color:var(--mu)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}.top .mu{overflow:hidden;text-overflow:ellipsis}
+.ck{width:18px;height:18px;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--ac)}.btn:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@ const app=initializeApp({apiKey:"AIzaSyCcLOnu6d8IWrkD63IW8C9ea2B_RCxVndg",authDo
 const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),unsubs=[];
 const $=id=>document.getElementById(id);
 function blank(){return{name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -108,19 +109,20 @@ else if(c.s==="chk"){cls="chk";note=" — confira a quantidade (unidade diferent
 return'<li class="'+cls+'">'+esc(i.n)+(q?' <span class="mu">'+esc(q)+"</span>":"")+'<span class="n">'+note+"</span></li>"}).join("")+"</ul>"}
 function recCard(r,full){
 const st=recStatus(r),m=st.miss,t=m===0?'<span class="tag ok">Pode fazer!</span>':m<=2?'<span class="tag wn">Falta '+m+'</span>':'<span class="tag no">Faltam '+m+'</span>';
-return'<div class="card"><div class="hd"><h3>'+esc(r.name)+'</h3>'+t+'</div><div class="mu">'+(r.ings.length-m)+" de "+r.ings.length+" ingredientes ok</div>"+ingList(st)+(r.prep?'<div class="pre">'+esc(r.prep)+"</div>":"")+
-(full?'<div class="row" style="margin:12px 0 0"><button class="btn g s" data-edit="'+r.id+'">Editar</button><button class="btn g s" data-del="'+r.id+'">Excluir</button></div>':"")+"</div>"}
+return'<div class="card"><div class="hd"><h3>'+(full?'<input type="checkbox" class="ck" data-sel="'+r.id+'"'+(sel.has(r.id)?" checked":"")+'>':"")+esc(r.name)+'</h3>'+t+'</div><div class="mu">'+(r.ings.length-m)+" de "+r.ings.length+" ingredientes ok</div>"+ingList(st)+(r.prep?'<div class="pre">'+esc(r.prep)+"</div>":"")+
+(full?'<div class="row" style="margin:12px 0 0"><button class="btn g s" data-dl="'+r.id+'">Baixar</button><button class="btn g s" data-edit="'+r.id+'">Editar</button><button class="btn g s" data-del="'+r.id+'">Excluir</button></div>':"")+"</div>"}
 function vMake(){
 if(!state.recipes.length)return'<div class="empty">Cadastre receitas primeiro na aba <b>Receitas</b>.</div>';
 if(!state.pantry.length)return'<div class="empty">Adicione o que vocês têm em casa na aba <b>Despensa</b>.</div>';
-const l=state.recipes.slice().sort((a,b)=>recStatus(a).miss-recStatus(b).miss||a.name.localeCompare(b.name));
-const ok=l.filter(r=>recStatus(r).miss===0).length;
-return'<p class="mu">'+(ok?"Vocês podem fazer <b>"+ok+"</b> receita"+(ok>1?"s":"")+" agora.":"Nenhuma receita completa ainda. As mais próximas estão primeiro.")+"</p>"+l.map(r=>recCard(r,false)).join("")}
+const l=state.recipes.filter(r=>recStatus(r).miss===0).sort((a,b)=>a.name.localeCompare(b.name));
+if(!l.length)return'<div class="empty">Nenhuma receita completa com o que há na despensa agora.</div>';
+return'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita'+(l.length>1?"s":"")+" agora.</p>"+l.map(r=>recCard(r,false)).join("")}
 function vRec(){
 const rows=draft.ings.map((i,k)=>'<div class="row"><input data-in="n" data-k="'+k+'" placeholder="Ingrediente" value="'+esc(i.n)+'"><input class="q" inputmode="decimal" data-in="a" data-k="'+k+'" placeholder="Qtd." value="'+esc(i.a)+'">'+usel(i.u,'data-un="'+k+'"')+"</div>").join("");
 const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px">'+rows+
 '<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':"")+"</div></div>";
-return f+(state.recipes.length?state.recipes.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita ainda.</div>')}
+const n=state.recipes.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===state.recipes.length?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
+return f+(state.recipes.length?bar+state.recipes.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita ainda.</div>')}
 function vPan(){
 const add='<div class="row" style="margin:0"><input id="pi" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><button class="btn" id="addP" style="margin-top:8px">Adicionar à despensa</button><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Tudo aqui aparece para quem da casa estiver logado.</div>';
 const list=state.pantry.length?state.pantry.map(p=>'<div class="pr"><span class="nm">'+esc(p.n)+'</span><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>').join(""):'<div class="empty">Despensa vazia.</div>';
@@ -143,6 +145,7 @@ v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k]
 v.addEventListener("change",e=>{
 if(e.target.id==="imp"){doImport(e.target.files[0]);e.target.value="";return}
 const d=e.target.dataset;
+if(d.sel){if(e.target.checked)sel.add(d.sel);else sel.delete(d.sel);render();return}
 if(d.un!==undefined)draft.ings[+d.un].u=e.target.value;
 else if(d.pa!==undefined)w(updateDoc(doc(db,"pantry",d.pa),{a:num(e.target.value)}));
 else if(d.pu!==undefined)w(updateDoc(doc(db,"pantry",d.pu),{u:e.target.value}))});
@@ -155,6 +158,13 @@ else savePantryItem({id:id,n:n,a:a,u:u});
 $("pi").value="";$("pq").value="";$("pi").focus()}
 function bump(id,dir){const p=state.pantry.find(x=>x.id===id);if(!p)return;const d=dir*STEP[p.u],cur=p.a||0,ref=doc(db,"pantry",id);
 if(cur+d<=0)w(updateDoc(ref,{a:0}));else if(p.a===null)w(updateDoc(ref,{a:d}));else w(updateDoc(ref,{a:increment(d)}))}
+function recText(r){const L=[r.name.toUpperCase(),"","Ingredientes:"];
+r.ings.forEach(i=>L.push("- "+i.n+(i.a!==null?": "+fmt(i.a)+" "+UN[i.u][0]:(i.q?": "+i.q:""))));
+if(r.prep)L.push("","Modo de preparo:",r.prep);return L.join("\n")}
+function dlRecipes(list){if(!list.length)return;
+const text=list.map(recText).join("\n\n"+"-".repeat(30)+"\n\n"),name=list.length===1?(norm(list[0].name).replace(/ /g,"-")||"receita")+".txt":"receitas.txt";
+const b=new Blob([text],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");
+a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function doExport(){
 const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u}))},null,2)],{type:"application/json"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
@@ -180,6 +190,9 @@ else if(t.id==="saveR"){
 const ings=draft.ings.filter(i=>i.n.trim()).map(i=>({n:i.n.trim(),a:num(i.a),u:i.u,q:""}));
 if(!draft.name.trim()||!ings.length){t.textContent="Informe o nome e ao menos 1 ingrediente";return}
 saveRecipe({id:editing||String(Date.now()),name:draft.name.trim(),ings:ings,prep:draft.prep.trim()});draft=blank();editing=null;render()}
+else if(t.id==="selAll"){if(state.recipes.every(r=>sel.has(r.id)))sel.clear();else state.recipes.forEach(r=>sel.add(r.id));render()}
+else if(t.id==="dlSel")dlRecipes(state.recipes.filter(r=>sel.has(r.id)));
+else if(d.dl)dlRecipes(state.recipes.filter(r=>r.id===d.dl));
 else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft={name:r.name,ings:r.ings.map(i=>({n:i.n,a:i.a===null?"":String(i.a),u:i.u})),prep:r.prep||""};render();window.scrollTo(0,0)}
 else if(d.del){if(t.dataset.sure){w(deleteDoc(doc(db,"recipes",d.del)))}else{t.dataset.sure="1";t.textContent="Confirmar exclusão?"}}
 });
