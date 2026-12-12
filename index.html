@@ -70,7 +70,7 @@ const app=initializeApp({apiKey:"AIzaSyCcLOnu6d8IWrkD63IW8C9ea2B_RCxVndg",authDo
 const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",txtMsg="",icat="comida",eqEdit=null,unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",txtMsg="",eqEdit=null,unsubs=[];
 const $=id=>document.getElementById(id);
 function blank(){return{cat:"comida",name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -143,9 +143,9 @@ return filterBar()+'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita
 function vRec(){
 const rows=draft.ings.map((i,k)=>'<div class="row"><input data-in="n" data-k="'+k+'" placeholder="Ingrediente" value="'+esc(i.n)+'"><input class="q" inputmode="decimal" data-in="a" data-k="'+k+'" placeholder="Qtd." value="'+esc(i.a)+'">'+usel(i.u,'data-un="'+k+'"')+"</div>").join("");
 const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px"><select id="rc" style="width:100%;max-width:none;margin-bottom:10px"><option value="comida"'+(draft.cat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(draft.cat==="sobremesa"?" selected":"")+'>Sobremesa</option></select>'+rows+
-'<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':"")+"</div></div>";
+'<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':'<label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impt" accept=".txt,text/plain" hidden></label>')+'</div>'+(editing?"":'<div class="mu" style="margin-top:8px">'+esc(txtMsg||"Importar .txt usa a categoria escolhida acima.")+"</div>")+"</div>";
 const vr=visRecs(),n=vr.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===vr.length&&n>0?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
-return f+impCard()+(state.recipes.length?filterBar()+bar+(vr.length?vr.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita nessa categoria.</div>'):'<div class="empty">Nenhuma receita ainda.</div>')}
+return f+(state.recipes.length?filterBar()+bar+(vr.length?vr.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita nessa categoria.</div>'):'<div class="empty">Nenhuma receita ainda.</div>')}
 function eqBlock(p){
 if(eqEdit===p.id){const e=p.eq||{fa:1,fu:"xic",ta:"",tu:"g"};
 return'<div class="n" style="margin-top:4px">Equivalência de '+esc(p.n)+' — quanto de uma medida vale na outra (ex.: 1 xíc. = 180 g)</div><div class="row" style="margin:4px 0 8px;align-items:center;flex-wrap:wrap"><input style="flex:0 0 64px" class="q" id="eqfa" inputmode="decimal" value="'+esc(fmt(e.fa))+'">'+usel(e.fu,'id="eqfu"')+'<span>=</span><input style="flex:0 0 64px" class="q" id="eqta" inputmode="decimal" placeholder="Qtd." value="'+(e.ta===""?"":esc(fmt(e.ta)))+'">'+usel(e.tu,'id="eqtu"')+'<button class="btn s" data-eqsave="'+p.id+'">Salvar</button><button class="btn g s" id="eqcan">Cancelar</button>'+(p.eq?'<button class="btn g s" data-eqrm="'+p.id+'">Remover</button>':"")+"</div>"}
@@ -172,7 +172,6 @@ v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k]
 v.addEventListener("change",e=>{
 if(e.target.id==="imp"){doImport(e.target.files[0]);e.target.value="";return}
 const d=e.target.dataset;
-if(e.target.id==="ic"){icat=e.target.value;return}
 if(e.target.id==="impt"){doImportTxt(e.target.files[0]);e.target.value="";return}
 if(e.target.id==="rc"){draft.cat=e.target.value;return}
 if(d.sel){if(e.target.checked)sel.add(d.sel);else sel.delete(d.sel);render();return}
@@ -227,16 +226,14 @@ if(!ings.length)return;
 const name=L[t].trim(),up=name===name.toUpperCase();
 out.push({name:up?titleCase(name):name,ings:ings,prep:m<0?"":L.slice(m+1,end).join("\n").trim()})});
 return out}
-function impCard(){
-return'<div class="card"><h3 style="margin:0 0 6px">Importar receitas</h3><div class="mu">Escolha um arquivo .txt (como os que o app baixa) e a categoria das receitas que serão adicionadas.</div><div class="row" style="margin:10px 0 0;align-items:center"><select id="ic" style="max-width:none;flex:1"><option value="comida"'+(icat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(icat==="sobremesa"?" selected":"")+'>Sobremesa</option></select><label class="btn g" style="cursor:pointer">Escolher arquivo<input type="file" id="impt" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(txtMsg)+"</div></div>"}
 function doImportTxt(f){
 if(!f)return;const rd=new FileReader();
 rd.onload=()=>{try{const list=parseRecipes(String(rd.result));
 if(!list.length){txtMsg='Não encontrei receitas nesse arquivo. O formato tem o nome da receita, uma linha "Ingredientes:" e uma "Modo de preparo:".';render();return}
 const have=new Set(state.recipes.map(r=>norm(r.name)));let ok=0,skip=0;
 list.forEach((r,k)=>{const key=norm(r.name);if(have.has(key)){skip++;return}have.add(key);ok++;
-saveRecipe({id:Date.now()+"_"+k,cat:icat,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
-txtMsg="Importadas "+ok+" receita(s) como "+(icat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+"."}catch(x){txtMsg="Não consegui ler esse arquivo."}render()};
+saveRecipe({id:Date.now()+"_"+k,cat:draft.cat,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
+txtMsg="Importadas "+ok+" receita(s) como "+(draft.cat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+"."}catch(x){txtMsg="Não consegui ler esse arquivo."}render()};
 rd.onerror=()=>{txtMsg="Não consegui ler o arquivo.";render()};rd.readAsText(f)}
 function doExport(){
 const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
