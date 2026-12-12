@@ -47,6 +47,7 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .rh{cursor:pointer;align-items:center}.rt{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.rt .ck{margin:0}.nmr{font-weight:700;font-size:1.05rem}.stv{color:var(--wn);font-size:.9rem;letter-spacing:1px}.rr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.chev{color:var(--mu)}
 .stp{display:flex;align-items:center;gap:2px;margin-top:12px}.st{border:0;background:none;color:var(--mu);opacity:.45;font-size:1.7rem;cursor:pointer;padding:0 2px;line-height:1}.st.on{color:var(--wn);opacity:1}
 .nmb{border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:4px}
+.fc{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:6px 14px;border-radius:99px;font:inherit;cursor:pointer}.fc.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -69,9 +70,9 @@ const app=initializeApp({apiKey:"AIzaSyCcLOnu6d8IWrkD63IW8C9ea2B_RCxVndg",authDo
 const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),eqEdit=null,unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",eqEdit=null,unsubs=[];
 const $=id=>document.getElementById(id);
-function blank(){return{name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
+function blank(){return{cat:"comida",name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
 function num(x){if(x===null||x===undefined||x==="")return null;const n=parseFloat(String(x).replace(",","."));return isFinite(n)&&n>=0?n:null}
@@ -86,7 +87,7 @@ const fg=UN[e.fu][2],tg=UN[e.tu][2],f=e.fa*UN[e.fu][3],t=e.ta*UN[e.tu][3];
 if(pg===fg&&g===tg)return b*t/f;
 if(pg===tg&&g===fg)return b*f/t;
 return null}
-function fixR(r,id){return{id:id,stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
+function fixR(r,id){return{id:id,cat:r.cat==="sobremesa"?"sobremesa":"comida",stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
 function nameMatch(a,b){a=norm(a);b=norm(b);return a&&b&&(a===b||a.indexOf(b)>-1||b.indexOf(a)>-1)}
 function check(i){
 const ms=state.pantry.filter(p=>nameMatch(i.n,p.n));
@@ -101,7 +102,7 @@ return anyNull?{s:"ok"}:{s:"short",have:have,need:i.a-have}}
 /* gravação */
 function w(p){p.then(()=>{if(err){err="";renderTop()}}).catch(e=>{err="Não foi possível salvar ("+(e.code||e.message)+").";renderTop()})}
 function savePantryItem(p){const d={n:p.n,a:p.a,u:p.u};if(p.eq)d.eq=p.eq;w(setDoc(doc(db,"pantry",p.id),d,{merge:true}))}
-function saveRecipe(r){w(setDoc(doc(db,"recipes",r.id),{name:r.name,prep:r.prep,ings:r.ings,stars:r.stars||0},{merge:true}))}
+function saveRecipe(r){w(setDoc(doc(db,"recipes",r.id),{name:r.name,prep:r.prep,ings:r.ings,stars:r.stars||0,cat:r.cat||"comida"},{merge:true}))}
 function slug(n,u){return(norm(n).replace(/ /g,"-")||String(Date.now()))+"_"+UN[u][2]}
 /* tempo real */
 function start(){
@@ -119,12 +120,14 @@ if(c.s==="miss"){cls="miss";note=" — não tem"}
 else if(c.s==="short"){cls="short";note=" — tem "+fmt(c.have)+" "+UN[i.u][0]+", falta "+fmt(c.need)+" "+UN[i.u][0]}
 else if(c.s==="chk"){cls="chk";note=" — confira a quantidade (unidade diferente)"}
 return'<li class="'+cls+'">'+esc(i.n)+(q?' <span class="mu">'+esc(q)+"</span>":"")+'<span class="n">'+note+"</span></li>"}).join("")+"</ul>"}
+function visRecs(){return state.recipes.filter(r=>fcat==="todas"||r.cat===fcat)}
+function filterBar(){return'<div class="chips" style="margin:0 0 12px">'+[["todas","Todas"],["comida","Comida"],["sobremesa","Sobremesa"]].map(k=>'<button class="fc'+(fcat===k[0]?" on":"")+'" data-fc="'+k[0]+'">'+k[1]+"</button>").join("")+"</div>"}
 function stars(n){return"★".repeat(n)+"☆".repeat(5-n)}
 function recCard(r,full){
 const st=recStatus(r),m=st.miss,o=opened.has(r.id),
 t=m===0?'<span class="tag ok">Pode fazer!</span>':m<=2?'<span class="tag wn">Falta '+m+'</span>':'<span class="tag no">Faltam '+m+'</span>',
 ck=full?'<input type="checkbox" class="ck" data-sel="'+r.id+'"'+(sel.has(r.id)?" checked":"")+'>':"";
-let h='<div class="card"><div class="hd rh" data-tg="'+r.id+'"><div class="rt">'+ck+'<span class="nmr">'+esc(r.name)+'</span>'+(r.stars?'<span class="stv">'+stars(r.stars)+"</span>":"")+'</div><div class="rr">'+t+'<span class="chev">'+(o?"▾":"▸")+"</span></div></div>";
+let h='<div class="card"><div class="hd rh" data-tg="'+r.id+'"><div class="rt">'+ck+'<span class="nmr">'+esc(r.name)+'</span><span title="'+(r.cat==="sobremesa"?"Sobremesa":"Comida")+'">'+(r.cat==="sobremesa"?"🍰":"🍽️")+'</span>'+(r.stars?'<span class="stv">'+stars(r.stars)+"</span>":"")+'</div><div class="rr">'+t+'<span class="chev">'+(o?"▾":"▸")+"</span></div></div>";
 if(o){
 h+='<div class="mu" style="margin-top:8px">'+(r.ings.length-m)+" de "+r.ings.length+" ingredientes ok</div>"+ingList(st);
 if(r.prep)h+='<div class="mu" style="margin-top:12px"><b>Modo de preparo</b></div><div class="pre">'+esc(r.prep)+"</div>";
@@ -134,15 +137,15 @@ return h+"</div>"}
 function vMake(){
 if(!state.recipes.length)return'<div class="empty">Cadastre receitas primeiro na aba <b>Receitas</b>.</div>';
 if(!state.pantry.length)return'<div class="empty">Adicione o que vocês têm em casa na aba <b>Despensa</b>.</div>';
-const l=state.recipes.filter(r=>recStatus(r).miss===0).sort((a,b)=>(b.stars-a.stars)||a.name.localeCompare(b.name));
-if(!l.length)return'<div class="empty">Nenhuma receita completa com o que há na despensa agora.</div>';
-return'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita'+(l.length>1?"s":"")+" agora.</p>"+l.map(r=>recCard(r,false)).join("")}
+const l=state.recipes.filter(r=>recStatus(r).miss===0&&(fcat==="todas"||r.cat===fcat)).sort((a,b)=>(b.stars-a.stars)||a.name.localeCompare(b.name));
+if(!l.length)return filterBar()+'<div class="empty">Nenhuma receita completa com o que há na despensa agora'+(fcat==='todas'?'':' nessa categoria')+'.</div>';
+return filterBar()+'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita'+(l.length>1?"s":"")+" agora.</p>"+l.map(r=>recCard(r,false)).join("")}
 function vRec(){
 const rows=draft.ings.map((i,k)=>'<div class="row"><input data-in="n" data-k="'+k+'" placeholder="Ingrediente" value="'+esc(i.n)+'"><input class="q" inputmode="decimal" data-in="a" data-k="'+k+'" placeholder="Qtd." value="'+esc(i.a)+'">'+usel(i.u,'data-un="'+k+'"')+"</div>").join("");
-const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px">'+rows+
+const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px"><select id="rc" style="width:100%;max-width:none;margin-bottom:10px"><option value="comida"'+(draft.cat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(draft.cat==="sobremesa"?" selected":"")+'>Sobremesa</option></select>'+rows+
 '<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':"")+"</div></div>";
-const n=state.recipes.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===state.recipes.length?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
-return f+(state.recipes.length?bar+state.recipes.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita ainda.</div>')}
+const vr=visRecs(),n=vr.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===vr.length&&n>0?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
+return f+(state.recipes.length?filterBar()+bar+(vr.length?vr.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita nessa categoria.</div>'):'<div class="empty">Nenhuma receita ainda.</div>')}
 function eqBlock(p){
 if(eqEdit===p.id){const e=p.eq||{fa:1,fu:"xic",ta:"",tu:"g"};
 return'<div class="n" style="margin-top:4px">Equivalência de '+esc(p.n)+' — quanto de uma medida vale na outra (ex.: 1 xíc. = 180 g)</div><div class="row" style="margin:4px 0 8px;align-items:center;flex-wrap:wrap"><input style="flex:0 0 64px" class="q" id="eqfa" inputmode="decimal" value="'+esc(fmt(e.fa))+'">'+usel(e.fu,'id="eqfu"')+'<span>=</span><input style="flex:0 0 64px" class="q" id="eqta" inputmode="decimal" placeholder="Qtd." value="'+(e.ta===""?"":esc(fmt(e.ta)))+'">'+usel(e.tu,'id="eqtu"')+'<button class="btn s" data-eqsave="'+p.id+'">Salvar</button><button class="btn g s" id="eqcan">Cancelar</button>'+(p.eq?'<button class="btn g s" data-eqrm="'+p.id+'">Remover</button>':"")+"</div>"}
@@ -169,6 +172,7 @@ v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k]
 v.addEventListener("change",e=>{
 if(e.target.id==="imp"){doImport(e.target.files[0]);e.target.value="";return}
 const d=e.target.dataset;
+if(e.target.id==="rc"){draft.cat=e.target.value;return}
 if(d.sel){if(e.target.checked)sel.add(d.sel);else sel.delete(d.sel);render();return}
 if(d.un!==undefined)draft.ings[+d.un].u=e.target.value;
 else if(d.pa!==undefined)w(updateDoc(doc(db,"pantry",d.pa),{a:num(e.target.value)}));
@@ -190,7 +194,7 @@ const text=list.map(recText).join("\n\n"+"-".repeat(30)+"\n\n"),name=list.length
 const b=new Blob([text],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function doExport(){
-const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
+const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(a.href),1000);bkMsg="Backup baixado.";render()}
 function doImport(f){
@@ -221,12 +225,13 @@ else if(t.id==="canR"){draft=blank();editing=null;render()}
 else if(t.id==="saveR"){
 const ings=draft.ings.filter(i=>i.n.trim()).map(i=>({n:i.n.trim(),a:num(i.a),u:i.u,q:""}));
 if(!draft.name.trim()||!ings.length){t.textContent="Informe o nome e ao menos 1 ingrediente";return}
-saveRecipe({id:editing||String(Date.now()),name:draft.name.trim(),ings:ings,prep:draft.prep.trim(),stars:(state.recipes.find(x=>x.id===editing)||{}).stars||0});draft=blank();editing=null;render()}
-else if(t.id==="selAll"){if(state.recipes.every(r=>sel.has(r.id)))sel.clear();else state.recipes.forEach(r=>sel.add(r.id));render()}
-else if(t.id==="dlSel")dlRecipes(state.recipes.filter(r=>sel.has(r.id)));
+saveRecipe({id:editing||String(Date.now()),cat:draft.cat,name:draft.name.trim(),ings:ings,prep:draft.prep.trim(),stars:(state.recipes.find(x=>x.id===editing)||{}).stars||0});draft=blank();editing=null;render()}
+else if(d.fc){fcat=d.fc;render()}
+else if(t.id==="selAll"){const vr=visRecs();if(vr.every(r=>sel.has(r.id)))vr.forEach(r=>sel.delete(r.id));else vr.forEach(r=>sel.add(r.id));render()}
+else if(t.id==="dlSel")dlRecipes(visRecs().filter(r=>sel.has(r.id)));
 else if(d.dl)dlRecipes(state.recipes.filter(r=>r.id===d.dl));
 else if(d.star){const k=+d.v,r=state.recipes.find(x=>x.id===d.star);if(r)w(updateDoc(doc(db,"recipes",d.star),{stars:r.stars===k?0:k}))}
-else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft={name:r.name,ings:r.ings.map(i=>({n:i.n,a:i.a===null?"":String(i.a),u:i.u})),prep:r.prep||""};render();window.scrollTo(0,0)}
+else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft={cat:r.cat,name:r.name,ings:r.ings.map(i=>({n:i.n,a:i.a===null?"":String(i.a),u:i.u})),prep:r.prep||""};render();window.scrollTo(0,0)}
 else if(d.del){if(t.dataset.sure){w(deleteDoc(doc(db,"recipes",d.del)))}else{t.dataset.sure="1";t.textContent="Confirmar exclusão?"}}
 else{const h=t.closest("[data-tg]");if(h){const id=h.dataset.tg;if(opened.has(id))opened.delete(id);else opened.add(id);render()}}
 });
