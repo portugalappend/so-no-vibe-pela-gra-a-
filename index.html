@@ -92,7 +92,10 @@ if(pg===fg&&g===tg)return b*t/f;
 if(pg===tg&&g===fg)return b*f/t;
 return null}
 function fixR(r,id){return{id:id,cat:r.cat==="sobremesa"?"sobremesa":"comida",tipos:Array.isArray(r.tipos)?r.tipos.filter(t=>TP[t]):[],completo:r.completo!==false,stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
-function nameMatch(a,b){a=norm(a);b=norm(b);return a&&b&&(a===b||a.indexOf(b)>-1||b.indexOf(a)>-1)}
+const IGN=new Set(["de","da","do","das","dos","e","em","com","a","o","as","os","para","lata","caixa","caixinha","pacote","pct","copo","pote","garrafa","sache","vidro","barra","unidade","dente","folha","ramo","maco","talo","fatia","pitada","grande","medio","pequeno","picado","picadinho","fatiado","ralado","cortado","lavado","descascado","fresco","gelado","inteiro","maduro","bem","gosto","integral","desnatado","semidesnatado","refinado","cristal","vaca","comum","tradicional"]);
+function toks(n){const t=norm(n).replace(/\bsabor\b.*$/,"").split(" ").filter(Boolean).map(w=>w.length>3?w.replace(/s$/,""):w),f=t.filter(w=>!IGN.has(w));return f.length?f:t}
+function nkey(n){return Array.from(new Set(toks(n))).sort().join(" ")}
+function nameMatch(a,b){const x=nkey(a);return x!==""&&x===nkey(b)}
 function check(i){
 const ms=state.pantry.filter(p=>nameMatch(i.n,p.n));
 if(!ms.length)return{s:"miss"};
@@ -142,7 +145,7 @@ return h+"</div>"}
 function isComplete(r){return r.cat==="sobremesa"||r.completo!==false}
 function mergeIngs(rs){
 const m=new Map();
-rs.forEach(r=>r.ings.forEach(i=>{const k=sing(i.n)+"|"+UN[i.u][2],e=m.get(k);
+rs.forEach(r=>r.ings.forEach(i=>{const k=nkey(i.n)+"|"+UN[i.u][2],e=m.get(k);
 if(!e)m.set(k,{n:i.n,u:i.u,base:i.a===null?null:i.a*UN[i.u][3]});
 else if(i.a!==null)e.base=(e.base||0)+i.a*UN[i.u][3]}));
 return Array.from(m.values()).map(e=>({n:e.n,u:e.u,a:e.base===null?null:e.base/UN[e.u][3],q:""}))}
@@ -330,7 +333,7 @@ function planPantry(){
 const work=new Map(state.pantry.map(p=>[p.id,{a:p.a,u:p.u,n:p.n,isNew:false}])),rows=[],touched=new Set();
 preview.list.forEach(it=>{
 let id=slug(it.n,it.u),ex=work.get(id);
-if(!ex){for(const kv of work){const x=kv[1];if(UN[x.u][2]===UN[it.u][2]&&sing(x.n)===sing(it.n)){id=kv[0];ex=x;break}}}
+if(!ex){for(const kv of work){const x=kv[1];if(UN[x.u][2]===UN[it.u][2]&&nkey(x.n)===nkey(it.n)){id=kv[0];ex=x;break}}}
 const from=ex?{a:ex.a,u:ex.u}:null;let to,act;
 if(!ex){to={a:it.a,u:it.u};act="novo"}
 else if(it.a===null){to={a:ex.a,u:ex.u};act="mantém"}
