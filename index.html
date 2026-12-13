@@ -83,14 +83,17 @@ function num(x){if(x===null||x===undefined||x==="")return null;const n=parseFloa
 function fmt(n){return String(Math.round(n*100)/100).replace(".",",")}
 function usel(cur,attr){return'<select '+attr+'>'+Object.keys(UN).map(k=>'<option value="'+k+'"'+(k===cur?" selected":"")+">"+UN[k][0]+"</option>").join("")+"</select>"}
 function fixEq(e){return e&&num(e.fa)>0&&num(e.ta)>0&&UN[e.fu]&&UN[e.tu]&&UN[e.fu][2]!==UN[e.tu][2]?{fa:num(e.fa),fu:e.fu,ta:num(e.ta),tu:e.tu}:null}
-function fixP(p,id){return{id:id,n:String(p.n||""),a:num(p.a),u:UN[p.u]?p.u:"un",eq:fixEq(p.eq)}}
+function fixEqs(p){return(Array.isArray(p.eqs)?p.eqs:(p.eq?[p.eq]:[])).map(fixEq).filter(Boolean)}
+function fixP(p,id){return{id:id,n:String(p.n||""),a:num(p.a),u:UN[p.u]?p.u:"un",eqs:fixEqs(p)}}
 function toBase(p,g){
 const pg=UN[p.u][2],b=p.a*UN[p.u][3];if(pg===g)return b;
-const e=p.eq;if(!e)return null;
-const fg=UN[e.fu][2],tg=UN[e.tu][2],f=e.fa*UN[e.fu][3],t=e.ta*UN[e.tu][3];
-if(pg===fg&&g===tg)return b*t/f;
-if(pg===tg&&g===fg)return b*f/t;
-return null}
+const E=p.eqs||[];if(!E.length)return null;
+const val={};val[pg]=b;const q=[pg];
+while(q.length){const cur=q.shift();
+for(const e of E){const fg=UN[e.fu][2],tg=UN[e.tu][2],f=e.fa*UN[e.fu][3],t=e.ta*UN[e.tu][3];
+if(cur===fg&&val[tg]===undefined){val[tg]=val[cur]*t/f;q.push(tg)}
+else if(cur===tg&&val[fg]===undefined){val[fg]=val[cur]*f/t;q.push(fg)}}}
+return val[g]!==undefined?val[g]:null}
 function fixR(r,id){return{id:id,cat:r.cat==="sobremesa"?"sobremesa":"comida",tipos:Array.isArray(r.tipos)?r.tipos.filter(t=>TP[t]):[],completo:r.completo!==false,stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
 const IGN=new Set(["de","da","do","das","dos","e","em","com","a","o","as","os","para","lata","caixa","caixinha","pacote","pct","copo","pote","garrafa","sache","vidro","barra","unidade","dente","folha","ramo","maco","talo","fatia","pitada","grande","medio","pequeno","picado","picadinho","fatiado","ralado","cortado","lavado","descascado","fresco","gelado","inteiro","maduro","bem","gosto","integral","desnatado","semidesnatado","refinado","cristal","vaca","comum","tradicional"]);
 function toks(n){const t=norm(n).replace(/\bsabor\b.*$/,"").split(" ").filter(Boolean).map(w=>w.length>3?w.replace(/s$/,""):w),f=t.filter(w=>!IGN.has(w));return f.length?f:t}
@@ -108,7 +111,7 @@ if(have+1e-9>=i.a)return{s:"ok"};
 return anyNull?{s:"ok"}:{s:"short",have:have,need:i.a-have}}
 /* gravação */
 function w(p){p.then(()=>{if(err){err="";renderTop()}}).catch(e=>{err="Não foi possível salvar ("+(e.code||e.message)+").";renderTop()})}
-function savePantryItem(p){const d={n:p.n,a:p.a,u:p.u};if(p.eq)d.eq=p.eq;w(setDoc(doc(db,"pantry",p.id),d,{merge:true}))}
+function savePantryItem(p){const d={n:p.n,a:p.a,u:p.u};if(p.eqs&&p.eqs.length)d.eqs=p.eqs;w(setDoc(doc(db,"pantry",p.id),d,{merge:true}))}
 function saveRecipe(r){w(setDoc(doc(db,"recipes",r.id),{name:r.name,prep:r.prep,ings:r.ings,stars:r.stars||0,cat:r.cat||"comida",tipos:r.tipos||[],completo:r.completo!==false},{merge:true}))}
 function slug(n,u){return(norm(n).replace(/ /g,"-")||String(Date.now()))+"_"+UN[u][2]}
 /* tempo real */
@@ -218,13 +221,15 @@ const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receit
 const vr=visRecs(),n=vr.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===vr.length&&n>0?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
 return f+(state.recipes.length?filterBar()+bar+(vr.length?vr.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita nessa categoria.</div>'):'<div class="empty">Nenhuma receita ainda.</div>')}
 function eqBlock(p){
-if(eqEdit===p.id){const e=p.eq||{fa:1,fu:"xic",ta:"",tu:"g"};
-return'<div class="n" style="margin-top:4px">Equivalência de '+esc(p.n)+' — quanto de uma medida vale na outra (ex.: 1 xíc. = 180 g)</div><div class="row" style="margin:4px 0 8px;align-items:center;flex-wrap:wrap"><input style="flex:0 0 64px" class="q" id="eqfa" inputmode="decimal" value="'+esc(fmt(e.fa))+'">'+usel(e.fu,'id="eqfu"')+'<span>=</span><input style="flex:0 0 64px" class="q" id="eqta" inputmode="decimal" placeholder="Qtd." value="'+(e.ta===""?"":esc(fmt(e.ta)))+'">'+usel(e.tu,'id="eqtu"')+'<button class="btn s" data-eqsave="'+p.id+'">Salvar</button><button class="btn g s" id="eqcan">Cancelar</button>'+(p.eq?'<button class="btn g s" data-eqrm="'+p.id+'">Remover</button>':"")+"</div>"}
-return""}
+if(eqEdit!==p.id)return"";
+const gp=e=>[UN[e.fu][2],UN[e.tu][2]].sort().join(""),has=(x,y)=>p.eqs.some(e=>gp(e)===[x,y].sort().join(""));
+const def=!has("m","v")?{fu:"xic",tu:"g"}:!has("m","c")?{fu:"un",tu:"g"}:!has("v","c")?{fu:"un",tu:"xic"}:{fu:"xic",tu:"g"};
+const list=p.eqs.map((e,i)=>'<div class="pr" style="padding:2px 0"><span class="nm">'+esc(fmt(e.fa)+" "+UN[e.fu][0]+" = "+fmt(e.ta)+" "+UN[e.tu][0])+'</span><button class="sm" data-eqdel="'+p.id+"|"+i+'" aria-label="Remover equivalência">✕</button></div>').join("");
+return'<div class="n" style="margin-top:4px">Equivalências de '+esc(p.n)+' — quanto de uma medida vale na outra. Dá para cadastrar mais de uma (ex.: 1 xíc. = 180 g e 1 un = 60 g). Cadastrar de novo o mesmo par de tipos de medida substitui a anterior.</div>'+list+'<div class="row" style="margin:6px 0 8px;align-items:center;flex-wrap:wrap"><input style="flex:0 0 64px" class="q" id="eqfa" inputmode="decimal" value="1">'+usel(def.fu,'id="eqfu"')+'<span>=</span><input style="flex:0 0 64px" class="q" id="eqta" inputmode="decimal" placeholder="Qtd.">'+usel(def.tu,'id="eqtu"')+'<button class="btn s" data-eqadd="'+p.id+'">Adicionar</button><button class="btn g s" id="eqcan">Fechar</button></div>'}
 function vPan(){
 if(preview&&preview.kind==="pan")return vPrevPan();
 const add='<div class="row" style="margin:0"><input id="pi" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
-const list=state.pantry.length?state.pantry.map(p=>'<div class="pw"><div class="pr"><button class="nm nmb" data-eq="'+p.id+'">'+esc(p.n)+(p.eq?" ≈":"")+'</button><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p)+'</div>').join(""):'<div class="empty">Despensa vazia.</div>';
+const list=state.pantry.length?state.pantry.map(p=>'<div class="pw"><div class="pr"><button class="nm nmb" data-eq="'+p.id+'">'+esc(p.n)+(p.eqs.length?" ≈":"")+'</button><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p)+'</div>').join(""):'<div class="empty">Despensa vazia.</div>';
 return'<div class="card">'+add+'</div><div class="card">'+list+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function renderTop(){
 $("top").innerHTML=user?'<span class="mu">'+esc(user.email||"")+'</span><button class="btn g s" id="out">Sair</button>':"";
@@ -368,13 +373,13 @@ preview.list.forEach((r,k)=>{const key=norm(r.name);if(have.has(key)){skip++;ret
 saveRecipe({id:Date.now()+"_"+k,cat:preview.cat,tipos:[],completo:true,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
 txtMsg="Importadas "+ok+" receita(s) como "+(preview.cat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+".";preview=null;render()}
 function doExport(){
-const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat,tipos:r.tipos,completo:r.completo})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
+const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat,tipos:r.tipos,completo:r.completo})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eqs:p.eqs}))},null,2)],{type:"application/json"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(a.href),1000);bkMsg="Backup baixado.";render()}
 function doImport(f){
 if(!f)return;const rd=new FileReader();
 rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.recipes)||!Array.isArray(d.pantry))throw 0;
-d.pantry.forEach(p=>{const q=fixP(p,"");if(q.n)savePantryItem({id:slug(q.n,q.u),n:q.n,a:q.a,u:q.u})});
+d.pantry.forEach(p=>{const q=fixP(p,"");if(q.n)savePantryItem({id:slug(q.n,q.u),n:q.n,a:q.a,u:q.u,eqs:q.eqs})});
 d.recipes.forEach((r,k)=>{const q=fixR(r,String(r.id||Date.now()+"_"+k));if(q.name)saveRecipe(q)});
 bkMsg="Importado: "+d.recipes.length+" receita(s) e "+d.pantry.length+" item(ns)."}catch(x){bkMsg="Arquivo inválido. Use um backup exportado por este app."}render()};
 rd.onerror=()=>{bkMsg="Não consegui ler o arquivo.";render()};rd.readAsText(f)}
@@ -391,11 +396,13 @@ else if(t.id==="mclr"){Object.keys(mont).forEach(k=>{mont[k]=null});render()}
 else if(d.pvrm!==undefined){preview.list.splice(+d.pvrm,1);render()}
 else if(d.eq){eqEdit=eqEdit===d.eq?null:d.eq;err="";render()}
 else if(t.id==="eqcan"){eqEdit=null;err="";render()}
-else if(d.eqrm){eqEdit=null;w(updateDoc(doc(db,"pantry",d.eqrm),{eq:null}));render()}
-else if(d.eqsave){const fa=num($("eqfa").value),ta=num($("eqta").value),fu=$("eqfu").value,tu=$("eqtu").value;
+else if(d.eqdel){const q=d.eqdel.split("|"),p=state.pantry.find(x=>x.id===q[0]);if(p)w(updateDoc(doc(db,"pantry",p.id),{eqs:p.eqs.filter((e,i)=>i!==+q[1]),eq:null}))}
+else if(d.eqadd){const p=state.pantry.find(x=>x.id===d.eqadd);if(!p)return;
+const fa=num($("eqfa").value),ta=num($("eqta").value),fu=$("eqfu").value,tu=$("eqtu").value;
 if(!fa||!ta){err="Preencha as duas quantidades da equivalência.";renderTop();return}
 if(UN[fu][2]===UN[tu][2]){err="Use um tipo de medida diferente em cada lado (ex.: xícara e gramas).";renderTop();return}
-err="";eqEdit=null;w(updateDoc(doc(db,"pantry",d.eqsave),{eq:{fa:fa,fu:fu,ta:ta,tu:tu}}));render()}
+const gp=e=>[UN[e.fu][2],UN[e.tu][2]].sort().join(""),ne={fa:fa,fu:fu,ta:ta,tu:tu};
+err="";w(updateDoc(doc(db,"pantry",p.id),{eqs:p.eqs.filter(e=>gp(e)!==gp(ne)).concat([ne]),eq:null}));render()}
 else if(d.rp!==undefined)w(deleteDoc(doc(db,"pantry",d.rp)));
 else if(d.inc!==undefined)bump(d.inc,1);
 else if(d.dec!==undefined)bump(d.dec,-1);
