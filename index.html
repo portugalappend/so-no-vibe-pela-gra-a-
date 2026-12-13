@@ -48,6 +48,8 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .stp{display:flex;align-items:center;gap:2px;margin-top:12px}.st{border:0;background:none;color:var(--mu);opacity:.45;font-size:1.7rem;cursor:pointer;padding:0 2px;line-height:1}.st.on{color:var(--wn);opacity:1}
 .nmb{border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:4px}
 .fc{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:6px 14px;border-radius:99px;font:inherit;cursor:pointer}.fc.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sec{font-size:.95rem;font-weight:700;color:var(--mu);margin:18px 0 8px}.tp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:99px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer}.tp .ck{margin:0}
+nav button{font-size:.88rem}.opt{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:12px;font:inherit;cursor:pointer}.opt.on{background:var(--ac);color:#fff;border-color:var(--ac)}.opt.on .stv{color:#fff}.opt:disabled{opacity:.4;cursor:default;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -57,6 +59,7 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 <div id="msg"></div>
 <nav id="nav" style="display:none">
 <button data-t="make" class="on">Posso fazer</button>
+<button data-t="mont">Montar prato</button>
 <button data-t="rec">Receitas</button>
 <button data-t="pan">Despensa</button>
 </nav>
@@ -69,10 +72,11 @@ import {getFirestore,collection,doc,setDoc,deleteDoc,updateDoc,increment,onSnaps
 const app=initializeApp({apiKey:"AIzaSyCcLOnu6d8IWrkD63IW8C9ea2B_RCxVndg",authDomain:"casa-5b3e8.firebaseapp.com",projectId:"casa-5b3e8",storageBucket:"casa-5b3e8.firebasestorage.app",messagingSenderId:"813526333349",appId:"1:813526333349:web:b096682fcd788487d55a4c"});
 const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
+const TP={proteina:"Proteína",leguminosa:"Leguminosa",carboidrato:"Carboidrato",vegetais:"Vegetais",acompanhamentos:"Acompanhamento"},REQ=["carboidrato","leguminosa","proteina"];
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),mont={carboidrato:null,leguminosa:null,proteina:null,vegetais:null,acompanhamentos:null},fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,unsubs=[];
 const $=id=>document.getElementById(id);
-function blank(){return{cat:"comida",name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
+function blank(){return{cat:"comida",tipos:[],completo:true,name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
 function num(x){if(x===null||x===undefined||x==="")return null;const n=parseFloat(String(x).replace(",","."));return isFinite(n)&&n>=0?n:null}
@@ -87,7 +91,7 @@ const fg=UN[e.fu][2],tg=UN[e.tu][2],f=e.fa*UN[e.fu][3],t=e.ta*UN[e.tu][3];
 if(pg===fg&&g===tg)return b*t/f;
 if(pg===tg&&g===fg)return b*f/t;
 return null}
-function fixR(r,id){return{id:id,cat:r.cat==="sobremesa"?"sobremesa":"comida",stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
+function fixR(r,id){return{id:id,cat:r.cat==="sobremesa"?"sobremesa":"comida",tipos:Array.isArray(r.tipos)?r.tipos.filter(t=>TP[t]):[],completo:r.completo!==false,stars:Math.max(0,Math.min(5,Math.round(num(r.stars)||0))),name:String(r.name||""),prep:String(r.prep||""),ings:(r.ings||[]).map(i=>({n:String(i.n||""),a:num(i.a),u:UN[i.u]?i.u:"un",q:i.q&&i.a===undefined?String(i.q):""}))}}
 function nameMatch(a,b){a=norm(a);b=norm(b);return a&&b&&(a===b||a.indexOf(b)>-1||b.indexOf(a)>-1)}
 function check(i){
 const ms=state.pantry.filter(p=>nameMatch(i.n,p.n));
@@ -102,7 +106,7 @@ return anyNull?{s:"ok"}:{s:"short",have:have,need:i.a-have}}
 /* gravação */
 function w(p){p.then(()=>{if(err){err="";renderTop()}}).catch(e=>{err="Não foi possível salvar ("+(e.code||e.message)+").";renderTop()})}
 function savePantryItem(p){const d={n:p.n,a:p.a,u:p.u};if(p.eq)d.eq=p.eq;w(setDoc(doc(db,"pantry",p.id),d,{merge:true}))}
-function saveRecipe(r){w(setDoc(doc(db,"recipes",r.id),{name:r.name,prep:r.prep,ings:r.ings,stars:r.stars||0,cat:r.cat||"comida"},{merge:true}))}
+function saveRecipe(r){w(setDoc(doc(db,"recipes",r.id),{name:r.name,prep:r.prep,ings:r.ings,stars:r.stars||0,cat:r.cat||"comida",tipos:r.tipos||[],completo:r.completo!==false},{merge:true}))}
 function slug(n,u){return(norm(n).replace(/ /g,"-")||String(Date.now()))+"_"+UN[u][2]}
 /* tempo real */
 function start(){
@@ -130,20 +134,83 @@ ck=full?'<input type="checkbox" class="ck" data-sel="'+r.id+'"'+(sel.has(r.id)?"
 let h='<div class="card"><div class="hd rh" data-tg="'+r.id+'"><div class="rt">'+ck+'<span class="nmr">'+esc(r.name)+'</span><span title="'+(r.cat==="sobremesa"?"Sobremesa":"Comida")+'">'+(r.cat==="sobremesa"?"🍰":"🍽️")+'</span>'+(r.stars?'<span class="stv">'+stars(r.stars)+"</span>":"")+'</div><div class="rr">'+t+'<span class="chev">'+(o?"▾":"▸")+"</span></div></div>";
 if(o){
 h+='<div class="mu" style="margin-top:8px">'+(r.ings.length-m)+" de "+r.ings.length+" ingredientes ok</div>"+ingList(st);
+if(r.cat==="comida")h+='<div class="n" style="margin-top:8px">'+(r.completo?"Prato completo":"Prato incompleto")+(r.tipos.length?" · "+r.tipos.map(t=>TP[t]).join(", "):(r.completo?"":" · sem tipo definido, não entra em combinações"))+"</div>";
 if(r.prep)h+='<div class="mu" style="margin-top:12px"><b>Modo de preparo</b></div><div class="pre">'+esc(r.prep)+"</div>";
 h+='<div class="stp">'+[1,2,3,4,5].map(k=>'<button class="st'+(k<=r.stars?" on":"")+'" data-star="'+r.id+'" data-v="'+k+'" aria-label="'+k+' estrelas">★</button>').join("")+'<span class="mu" style="margin-left:8px">'+(r.stars?r.stars+" de 5":"Toque para avaliar")+"</span></div>";
 if(full)h+='<div class="row" style="margin:12px 0 0"><button class="btn g s" data-dl="'+r.id+'">Baixar</button><button class="btn g s" data-edit="'+r.id+'">Editar</button><button class="btn g s" data-del="'+r.id+'">Excluir</button></div>'}
 return h+"</div>"}
+function isComplete(r){return r.cat==="sobremesa"||r.completo!==false}
+function mergeIngs(rs){
+const m=new Map();
+rs.forEach(r=>r.ings.forEach(i=>{const k=sing(i.n)+"|"+UN[i.u][2],e=m.get(k);
+if(!e)m.set(k,{n:i.n,u:i.u,base:i.a===null?null:i.a*UN[i.u][3]});
+else if(i.a!==null)e.base=(e.base||0)+i.a*UN[i.u][3]}));
+return Array.from(m.values()).map(e=>({n:e.n,u:e.u,a:e.base===null?null:e.base/UN[e.u][3],q:""}))}
+function feasible(rs){return mergeIngs(rs).every(i=>{const c=check(i);return c.s==="ok"||c.s==="chk"})}
+function buildCombos(){
+const base=state.recipes.filter(r=>!isComplete(r)&&r.tipos.length&&recStatus(r).miss===0).sort((a,b)=>b.stars-a.stars).slice(0,40);
+const core=base.filter(r=>r.tipos.some(t=>REQ.indexOf(t)>-1)),ext=base.filter(r=>r.tipos.some(t=>t==="vegetais"||t==="acompanhamentos"));
+const cov=rs=>REQ.every(t=>rs.some(r=>r.tipos.indexOf(t)>-1)),out=[];
+for(let i=0;i<core.length;i++)for(let j=i+1;j<core.length;j++){
+const a=core[i],b=core[j];
+if(cov([a,b])&&!cov([a])&&!cov([b])&&feasible([a,b]))out.push([a,b]);
+for(let k=j+1;k<core.length;k++){const c=core[k];
+if(cov([a,b,c])&&!cov([a,b])&&!cov([a,c])&&!cov([b,c])&&feasible([a,b,c]))out.push([a,b,c])}}
+const sc=rs=>rs.reduce((t,r)=>t+r.stars,0);
+out.sort((x,y)=>sc(y)-sc(x)||x.map(r=>r.name).join().localeCompare(y.map(r=>r.name).join()));
+const list=out.slice(0,30).map(rs=>({rs:rs,extras:ext.filter(e=>rs.indexOf(e)<0&&feasible(rs.concat([e])))}));
+return{list:list,total:out.length}}
+function comboCard(c){
+const id=c.rs.map(r=>r.id).join("|"),o=opened.has(id),types=[];
+c.rs.forEach(r=>r.tipos.forEach(t=>{if(REQ.indexOf(t)>-1&&types.indexOf(t)<0)types.push(t)}));
+let h='<div class="card"><div class="hd rh" data-tg="'+id+'"><div class="rt"><span class="nmr">'+c.rs.map(r=>esc(r.name)).join(" + ")+'</span></div><div class="rr"><span class="tag ok">Prato montado</span><span class="chev">'+(o?"▾":"▸")+"</span></div></div>";
+if(o){
+c.rs.forEach(r=>{h+='<div style="margin-top:12px"><b>'+esc(r.name)+'</b> <span class="n">'+esc(r.tipos.map(t=>TP[t]).join(", "))+"</span></div>"+ingList(recStatus(r))+(r.prep?'<div class="pre">'+esc(r.prep)+"</div>":"")});
+if(c.extras.length)h+='<div class="mu" style="margin-top:14px"><b>Pode acompanhar com:</b> '+c.extras.map(e=>esc(e.name)+" ("+esc(e.tipos.map(t=>TP[t]).join(", "))+")").join("; ")+"</div>"}
+return h+"</div>"}
 function vMake(){
 if(!state.recipes.length)return'<div class="empty">Cadastre receitas primeiro na aba <b>Receitas</b>.</div>';
 if(!state.pantry.length)return'<div class="empty">Adicione o que vocês têm em casa na aba <b>Despensa</b>.</div>';
-const l=state.recipes.filter(r=>recStatus(r).miss===0&&(fcat==="todas"||r.cat===fcat)).sort((a,b)=>(b.stars-a.stars)||a.name.localeCompare(b.name));
-if(!l.length)return filterBar()+'<div class="empty">Nenhuma receita completa com o que há na despensa agora'+(fcat==='todas'?'':' nessa categoria')+'.</div>';
-return filterBar()+'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita'+(l.length>1?"s":"")+" agora.</p>"+l.map(r=>recCard(r,false)).join("")}
+const vis=r=>fcat==="todas"||r.cat===fcat,srt=(a,b)=>(b.stars-a.stars)||a.name.localeCompare(b.name);
+const comp=state.recipes.filter(r=>recStatus(r).miss===0&&isComplete(r)&&vis(r)).sort(srt);
+const cb=fcat==="sobremesa"?{list:[],total:0}:buildCombos();
+if(!comp.length&&!cb.list.length)return filterBar()+'<div class="empty">Nenhum prato completo ou combinação possível com o que há na despensa agora'+(fcat==="todas"?"":" nessa categoria")+'.</div>';
+let h=filterBar();
+if(comp.length)h+='<div class="sec">Pratos completos ('+comp.length+')</div>'+comp.map(r=>recCard(r,false)).join("");
+if(cb.list.length)h+='<div class="sec">Pratos montados com receitas incompletas ('+cb.total+')</div>'+cb.list.map(comboCard).join("")+(cb.total>cb.list.length?'<div class="mu">Mostrando as '+cb.list.length+' combinações mais bem avaliadas.</div>':"");
+return h}
+const SLOTS=[["carboidrato","Carboidrato",1],["leguminosa","Leguminosa",1],["proteina","Proteína",1],["vegetais","Vegetais",0],["acompanhamentos","Acompanhamento",0]];
+function uniq(rs){const z=new Set();return rs.filter(r=>r&&!z.has(r.id)&&z.add(r.id))}
+function vMont(){
+if(!state.recipes.length)return'<div class="empty">Cadastre receitas primeiro na aba <b>Receitas</b>.</div>';
+if(!state.pantry.length)return'<div class="empty">Adicione o que vocês têm em casa na aba <b>Despensa</b>.</div>';
+const byId=id=>state.recipes.find(r=>r.id===id)||null;
+SLOTS.forEach(x=>{if(mont[x[0]]&&!byId(mont[x[0]]))mont[x[0]]=null});
+const chosen=uniq(SLOTS.map(x=>byId(mont[x[0]])));
+let h='<p class="mu" style="margin:0 0 12px">Escolha uma receita de cada tipo. Só aparecem as que dá para fazer com a despensa, e as que não cabem junto com o que você já escolheu ficam apagadas. Carboidrato, leguminosa e proteína são obrigatórios; vegetais e acompanhamento são opcionais.</p>';
+if(chosen.length&&!feasible(chosen))h+='<div class="card" style="border-color:var(--ac);color:var(--ac)">Com a despensa atual não dá mais para fazer essas escolhas juntas.</div>';
+SLOTS.forEach(x=>{
+const k=x[0],cur=mont[k],others=uniq(SLOTS.filter(y=>y[0]!==k).map(y=>byId(mont[y[0]])));
+const cand=state.recipes.filter(r=>r.cat==="comida"&&r.tipos.indexOf(k)>-1&&recStatus(r).miss===0).sort((a,b)=>b.stars-a.stars||a.name.localeCompare(b.name));
+h+='<div class="card"><div class="hd"><b>'+x[1]+'</b><span class="n">'+(x[2]?"obrigatório":"opcional")+"</span></div>";
+if(!cand.length)h+='<div class="n" style="margin-top:8px">Nenhuma receita de '+x[1].toLowerCase()+" que dê para fazer agora.</div>";
+else h+='<div class="chips">'+cand.map(r=>{const on=cur===r.id,ok=on||feasible(uniq(others.concat([r])));
+return'<button class="opt'+(on?" on":"")+'" data-mp="'+k+"|"+r.id+'"'+(ok?"":" disabled")+">"+esc(r.name)+(r.stars?' <span class="stv">'+"★".repeat(r.stars)+"</span>":"")+"</button>"}).join("")+"</div>";
+h+="</div>"});
+const need=SLOTS.filter(x=>x[2]&&!mont[x[0]]);
+if(need.length)h+='<div class="mu">Falta escolher: '+need.map(x=>x[1].toLowerCase()).join(", ")+".</div>";
+else if(feasible(chosen)){
+h+='<div class="card"><div class="hd"><b>Seu prato</b><span class="tag ok">Pronto para fazer</span></div>';
+chosen.forEach(r=>{const where=SLOTS.filter(x=>mont[x[0]]===r.id).map(x=>x[1]).join(" + ");
+h+='<div style="margin-top:12px"><b>'+esc(r.name)+'</b> <span class="n">'+esc(where)+"</span></div>"+ingList(recStatus(r))+(r.prep?'<div class="pre">'+esc(r.prep)+"</div>":"")});
+h+="</div>"}
+if(chosen.length)h+='<div class="row" style="margin:12px 0 0"><button class="btn g s" id="mclr">Limpar escolhas</button></div>';
+return h}
 function vRec(){
 if(preview&&preview.kind==="rec")return vPrevRec();
 const rows=draft.ings.map((i,k)=>'<div class="row"><input data-in="n" data-k="'+k+'" placeholder="Ingrediente" value="'+esc(i.n)+'"><input class="q" inputmode="decimal" data-in="a" data-k="'+k+'" placeholder="Qtd." value="'+esc(i.a)+'">'+usel(i.u,'data-un="'+k+'"')+"</div>").join("");
-const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px"><select id="rc" style="width:100%;max-width:none;margin-bottom:10px"><option value="comida"'+(draft.cat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(draft.cat==="sobremesa"?" selected":"")+'>Sobremesa</option></select>'+rows+
+const cls=draft.cat==="comida"?'<div class="mu" style="margin:0 0 4px">Prato</div><select id="rcomp" style="width:100%;max-width:none;margin-bottom:10px"><option value="1"'+(draft.completo?" selected":"")+'>Completo</option><option value="0"'+(draft.completo?"":" selected")+'>Incompleto (precisa ser combinado com outros)</option></select><div class="mu" style="margin:0 0 6px">O que esta receita contém</div><div style="margin-bottom:6px">'+Object.keys(TP).map(k=>'<label class="tp"><input type="checkbox" class="ck" data-tp="'+k+'"'+(draft.tipos.indexOf(k)>-1?" checked":"")+'>'+TP[k]+"</label>").join("")+'</div><div class="mu" style="margin-bottom:10px">Um prato incompleto só aparece em Posso fazer combinado com outros: a combinação precisa ter carboidrato, leguminosa e proteína, e pode ter também vegetais e acompanhamento.</div>':"";
+const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px"><select id="rc" style="width:100%;max-width:none;margin-bottom:10px"><option value="comida"'+(draft.cat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(draft.cat==="sobremesa"?" selected":"")+'>Sobremesa</option></select>'+cls+rows+
 '<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':'<label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impt" accept=".txt,text/plain" hidden></label>')+'</div>'+(editing?"":'<div class="mu" style="margin-top:8px">'+esc(txtMsg||"Importar .txt usa a categoria escolhida acima.")+"</div>")+"</div>";
 const vr=visRecs(),n=vr.filter(r=>sel.has(r.id)).length,bar='<div class="row" style="align-items:center"><button class="btn g s" id="selAll">'+(n===vr.length&&n>0?"Limpar seleção":"Selecionar todas")+'</button><button class="btn s" id="dlSel"'+(n?"":" disabled")+'>Baixar selecionadas ('+n+')</button></div>';
 return f+(state.recipes.length?filterBar()+bar+(vr.length?vr.map(r=>recCard(r,true)).join(""):'<div class="empty">Nenhuma receita nessa categoria.</div>'):'<div class="empty">Nenhuma receita ainda.</div>')}
@@ -166,7 +233,7 @@ if(user===null&&!window.__ready){$("view").innerHTML='<div class="empty">Carrega
 if(!user){window.__ready=true;$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Entrar</h3><p class="mu" style="margin:0 0 12px">Despensa e receitas compartilhadas da casa. Entre com sua conta Google.</p><button class="btn" id="login">Entrar com Google</button>'+(loginErr?'<p style="color:var(--ac)">'+esc(loginErr)+"</p>":"")+"</div>";return}
 if(denied){$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Sem acesso</h3><p class="mu" style="margin:0">Este email não está na lista de quem pode usar o app. Saia e entre com outra conta, ou peça para ser adicionado nas regras do banco.</p></div>';return}
 Array.prototype.forEach.call($("nav").children,b=>{b.className=b.dataset.t===tab?"on":""});
-$("view").innerHTML=tab==="make"?vMake():tab==="rec"?vRec():vPan()}
+$("view").innerHTML=tab==="make"?vMake():tab==="mont"?vMont():tab==="rec"?vRec():vPan()}
 /* eventos */
 $("nav").addEventListener("click",e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){tab=t;render()}});
 const v=$("view");
@@ -177,7 +244,9 @@ const d=e.target.dataset;
 if(e.target.id==="impp"){doImportPan(e.target.files[0]);e.target.value="";return}
 if(e.target.id==="pmode"){preview.mode=e.target.value;render();return}
 if(e.target.id==="impt"){doImportTxt(e.target.files[0]);e.target.value="";return}
-if(e.target.id==="rc"){draft.cat=e.target.value;return}
+if(e.target.id==="rc"){draft.cat=e.target.value;render();return}
+if(e.target.id==="rcomp"){draft.completo=e.target.value==="1";return}
+if(d.tp){const i=draft.tipos.indexOf(d.tp);if(e.target.checked&&i<0)draft.tipos.push(d.tp);else if(!e.target.checked&&i>-1)draft.tipos.splice(i,1);return}
 if(d.sel){if(e.target.checked)sel.add(d.sel);else sel.delete(d.sel);render();return}
 if(d.un!==undefined)draft.ings[+d.un].u=e.target.value;
 else if(d.pa!==undefined)w(updateDoc(doc(db,"pantry",d.pa),{a:num(e.target.value)}));
@@ -293,10 +362,10 @@ pMsg="Despensa atualizada: "+nw+" novo(s) e "+up+" atualizado(s).";preview=null;
 function applyRec(){
 const have=new Set(state.recipes.map(r=>norm(r.name)));let ok=0,skip=0;
 preview.list.forEach((r,k)=>{const key=norm(r.name);if(have.has(key)){skip++;return}have.add(key);ok++;
-saveRecipe({id:Date.now()+"_"+k,cat:preview.cat,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
+saveRecipe({id:Date.now()+"_"+k,cat:preview.cat,tipos:[],completo:true,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
 txtMsg="Importadas "+ok+" receita(s) como "+(preview.cat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+".";preview=null;render()}
 function doExport(){
-const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
+const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat,tipos:r.tipos,completo:r.completo})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(a.href),1000);bkMsg="Backup baixado.";render()}
 function doImport(f){
@@ -314,6 +383,8 @@ else if(t.id==="addP")addPantry();
 else if(t.id==="exp")doExport();
 else if(t.id==="pvok"){if(preview.kind==="rec")applyRec();else applyPan()}
 else if(t.id==="pvcan"){preview=null;render()}
+else if(d.mp){const q=d.mp.split("|");mont[q[0]]=mont[q[0]]===q[1]?null:q[1];render()}
+else if(t.id==="mclr"){Object.keys(mont).forEach(k=>{mont[k]=null});render()}
 else if(d.pvrm!==undefined){preview.list.splice(+d.pvrm,1);render()}
 else if(d.eq){eqEdit=eqEdit===d.eq?null:d.eq;err="";render()}
 else if(t.id==="eqcan"){eqEdit=null;err="";render()}
@@ -330,13 +401,13 @@ else if(t.id==="canR"){draft=blank();editing=null;render()}
 else if(t.id==="saveR"){
 const ings=draft.ings.filter(i=>i.n.trim()).map(i=>({n:i.n.trim(),a:num(i.a),u:i.u,q:""}));
 if(!draft.name.trim()||!ings.length){t.textContent="Informe o nome e ao menos 1 ingrediente";return}
-saveRecipe({id:editing||String(Date.now()),cat:draft.cat,name:draft.name.trim(),ings:ings,prep:draft.prep.trim(),stars:(state.recipes.find(x=>x.id===editing)||{}).stars||0});draft=blank();editing=null;render()}
+saveRecipe({id:editing||String(Date.now()),cat:draft.cat,name:draft.name.trim(),ings:ings,prep:draft.prep.trim(),tipos:draft.tipos,completo:draft.completo,stars:(state.recipes.find(x=>x.id===editing)||{}).stars||0});draft=blank();editing=null;render()}
 else if(d.fc){fcat=d.fc;render()}
 else if(t.id==="selAll"){const vr=visRecs();if(vr.every(r=>sel.has(r.id)))vr.forEach(r=>sel.delete(r.id));else vr.forEach(r=>sel.add(r.id));render()}
 else if(t.id==="dlSel")dlRecipes(visRecs().filter(r=>sel.has(r.id)));
 else if(d.dl)dlRecipes(state.recipes.filter(r=>r.id===d.dl));
 else if(d.star){const k=+d.v,r=state.recipes.find(x=>x.id===d.star);if(r)w(updateDoc(doc(db,"recipes",d.star),{stars:r.stars===k?0:k}))}
-else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft={cat:r.cat,name:r.name,ings:r.ings.map(i=>({n:i.n,a:i.a===null?"":String(i.a),u:i.u})),prep:r.prep||""};render();window.scrollTo(0,0)}
+else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft={cat:r.cat,tipos:(r.tipos||[]).slice(),completo:r.completo!==false,name:r.name,ings:r.ings.map(i=>({n:i.n,a:i.a===null?"":String(i.a),u:i.u})),prep:r.prep||""};render();window.scrollTo(0,0)}
 else if(d.del){if(t.dataset.sure){w(deleteDoc(doc(db,"recipes",d.del)))}else{t.dataset.sure="1";t.textContent="Confirmar exclusão?"}}
 else{const h=t.closest("[data-tg]");if(h){const id=h.dataset.tg;if(opened.has(id))opened.delete(id);else opened.add(id);render()}}
 });
