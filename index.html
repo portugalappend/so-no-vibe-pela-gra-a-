@@ -70,7 +70,7 @@ const app=initializeApp({apiKey:"AIzaSyCcLOnu6d8IWrkD63IW8C9ea2B_RCxVndg",authDo
 const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",txtMsg="",eqEdit=null,unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,unsubs=[];
 const $=id=>document.getElementById(id);
 function blank(){return{cat:"comida",name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -141,6 +141,7 @@ const l=state.recipes.filter(r=>recStatus(r).miss===0&&(fcat==="todas"||r.cat===
 if(!l.length)return filterBar()+'<div class="empty">Nenhuma receita completa com o que há na despensa agora'+(fcat==='todas'?'':' nessa categoria')+'.</div>';
 return filterBar()+'<p class="mu">Vocês podem fazer <b>'+l.length+'</b> receita'+(l.length>1?"s":"")+" agora.</p>"+l.map(r=>recCard(r,false)).join("")}
 function vRec(){
+if(preview&&preview.kind==="rec")return vPrevRec();
 const rows=draft.ings.map((i,k)=>'<div class="row"><input data-in="n" data-k="'+k+'" placeholder="Ingrediente" value="'+esc(i.n)+'"><input class="q" inputmode="decimal" data-in="a" data-k="'+k+'" placeholder="Qtd." value="'+esc(i.a)+'">'+usel(i.u,'data-un="'+k+'"')+"</div>").join("");
 const f='<div class="card"><h3 style="margin:0 0 10px">'+(editing?"Editar receita":"Nova receita")+'</h3><input id="rn" placeholder="Nome da receita" value="'+esc(draft.name)+'" style="margin-bottom:10px"><select id="rc" style="width:100%;max-width:none;margin-bottom:10px"><option value="comida"'+(draft.cat==="comida"?" selected":"")+'>Comida</option><option value="sobremesa"'+(draft.cat==="sobremesa"?" selected":"")+'>Sobremesa</option></select>'+rows+
 '<button class="btn g s" id="addI">+ ingrediente</button><textarea id="rp" placeholder="Modo de preparo (opcional)" style="margin-top:10px">'+esc(draft.prep)+'</textarea><div class="row" style="margin:10px 0 0"><button class="btn" id="saveR">Salvar receita</button>'+(editing?'<button class="btn g" id="canR">Cancelar</button>':'<label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impt" accept=".txt,text/plain" hidden></label>')+'</div>'+(editing?"":'<div class="mu" style="margin-top:8px">'+esc(txtMsg||"Importar .txt usa a categoria escolhida acima.")+"</div>")+"</div>";
@@ -151,7 +152,8 @@ if(eqEdit===p.id){const e=p.eq||{fa:1,fu:"xic",ta:"",tu:"g"};
 return'<div class="n" style="margin-top:4px">Equivalência de '+esc(p.n)+' — quanto de uma medida vale na outra (ex.: 1 xíc. = 180 g)</div><div class="row" style="margin:4px 0 8px;align-items:center;flex-wrap:wrap"><input style="flex:0 0 64px" class="q" id="eqfa" inputmode="decimal" value="'+esc(fmt(e.fa))+'">'+usel(e.fu,'id="eqfu"')+'<span>=</span><input style="flex:0 0 64px" class="q" id="eqta" inputmode="decimal" placeholder="Qtd." value="'+(e.ta===""?"":esc(fmt(e.ta)))+'">'+usel(e.tu,'id="eqtu"')+'<button class="btn s" data-eqsave="'+p.id+'">Salvar</button><button class="btn g s" id="eqcan">Cancelar</button>'+(p.eq?'<button class="btn g s" data-eqrm="'+p.id+'">Remover</button>':"")+"</div>"}
 return""}
 function vPan(){
-const add='<div class="row" style="margin:0"><input id="pi" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><button class="btn" id="addP" style="margin-top:8px">Adicionar à despensa</button><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado.</div>';
+if(preview&&preview.kind==="pan")return vPrevPan();
+const add='<div class="row" style="margin:0"><input id="pi" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
 const list=state.pantry.length?state.pantry.map(p=>'<div class="pw"><div class="pr"><button class="nm nmb" data-eq="'+p.id+'">'+esc(p.n)+(p.eq?" ≈":"")+'</button><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p)+'</div>').join(""):'<div class="empty">Despensa vazia.</div>';
 return'<div class="card">'+add+'</div><div class="card">'+list+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function renderTop(){
@@ -172,6 +174,8 @@ v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k]
 v.addEventListener("change",e=>{
 if(e.target.id==="imp"){doImport(e.target.files[0]);e.target.value="";return}
 const d=e.target.dataset;
+if(e.target.id==="impp"){doImportPan(e.target.files[0]);e.target.value="";return}
+if(e.target.id==="pmode"){preview.mode=e.target.value;render();return}
 if(e.target.id==="impt"){doImportTxt(e.target.files[0]);e.target.value="";return}
 if(e.target.id==="rc"){draft.cat=e.target.value;return}
 if(d.sel){if(e.target.checked)sel.add(d.sel);else sel.delete(d.sel);render();return}
@@ -195,12 +199,7 @@ const text=list.map(recText).join("\n\n"+"-".repeat(30)+"\n\n"),name=list.length
 const b=new Blob([text],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function titleCase(t){const sm=["de","da","do","das","dos","e","a","o","com","em","na","no"];return t.toLowerCase().split(/\s+/).map((w,i)=>i>0&&sm.includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(" ")}
-function parseIng(txt){
-txt=txt.trim();
-const m=txt.match(/^(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)\s*(.*)$/);
-if(!m)return{n:txt,a:null,u:"un",q:""};
-let a;if(m[1].indexOf("/")>-1){const p=m[1].split("/");a=parseFloat(p[0])/parseFloat(p[1])}else a=num(m[1]);
-const rest=m[2].trim(),T=[
+const UT=[
 [/^(?:kg|quilos?|quilogramas?)(?![a-zà-ú])\s*(?:de\s+)?/i,"kg"],
 [/^(?:gramas?|gr|g)(?![a-zà-ú])\.?\s*(?:de\s+)?/i,"g"],
 [/^(?:mililitros?|ml)(?![a-zà-ú])\s*(?:de\s+)?/i,"ml"],
@@ -208,9 +207,32 @@ const rest=m[2].trim(),T=[
 [/^(?:xícaras?|xicaras?|xíc|xic)(?![a-zà-ú])\.?\s*(?:\(\s*chá\s*\)\s*)?(?:de\s+)?/i,"xic"],
 [/^colheres?\s*\(?\s*(?:de\s+)?sopa\s*\)?\s*(?:de\s+)?/i,"cs"],
 [/^colheres?\s*\(?\s*(?:de\s+)?(?:chá|cha|café|cafe)\s*\)?\s*(?:de\s+)?/i,"cc"],
-[/^colheres?(?![a-zà-ú])\s*(?:de\s+)?/i,"cs"]];
-for(const t of T){const r=rest.match(t[0]);if(r){const n=rest.slice(r[0].length).trim();if(n)return{n:n,a:a,u:t[1],q:""}}}
+[/^colheres?(?![a-zà-ú])\s*(?:de\s+)?/i,"cs"],
+[/^(?:unidades?|unid\.?|und\.?|un)(?![a-zà-ú])\.?\s*(?:de\s+)?/i,"un"]];
+function unitSplit(rest){for(const t of UT){const r=rest.match(t[0]);if(r)return{u:t[1],n:rest.slice(r[0].length).trim()}}return null}
+function numOf(x){if(x.indexOf("/")>-1){const p=x.split("/");return parseFloat(p[0])/parseFloat(p[1])}return num(x)}
+function parseIng(txt){
+txt=txt.trim();
+const m=txt.match(/^(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)\s*(.*)$/);
+if(!m)return{n:txt,a:null,u:"un",q:""};
+const a=numOf(m[1]),rest=m[2].trim(),us=unitSplit(rest);
+if(us&&us.n)return{n:us.n,a:a,u:us.u,q:""};
 return{n:rest||txt,a:rest?a:null,u:"un",q:""}}
+function parsePantry(text){
+const out=[];
+text.replace(/\r/g,"").split("\n").forEach(l=>{
+const x=l.trim().replace(/^[-•*]\s*/,"").trim();
+if(!x||x[0]==="#"||/:$/.test(x))return;
+let it;
+if(/^(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)\s*\S/.test(x)){
+it=parseIng(x);
+if(it.u==="un"){const c=it.n.match(/^(?:latas?|caixas?|caixinhas?|pacotes?|pct|cx|copos?|potes?|garrafas?|sach[eê]s?|vidros?|barras?)\s+(?:de\s+)?(.+)$/i);if(c)it.n=c[1].trim()}}
+else{
+const m=x.match(/^(.+?)\s*(?:[:;=]|[-–—])?\s*(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)\s*([^\d]*)$/);
+if(m&&m[1].replace(/[\s:;=\-–—]/g,"")){const rest=m[3].trim(),us=rest?unitSplit(rest):null;it={n:m[1].replace(/[\s:;=\-–—]+$/,"").trim(),a:numOf(m[2]),u:us?us.u:"un"}}
+else it={n:x,a:null,u:"un"}}
+if(it&&it.n)out.push({n:it.n,a:it.a,u:it.u})});
+return out}
 function parseRecipes(text){
 const L=text.replace(/\r/g,"").split("\n").filter(l=>!/^\s*-{5,}\s*$/.test(l)),idx=[],out=[];
 L.forEach((l,i)=>{if(/^\s*ingredientes\s*:?\s*$/i.test(l))idx.push(i)});
@@ -226,15 +248,53 @@ if(!ings.length)return;
 const name=L[t].trim(),up=name===name.toUpperCase();
 out.push({name:up?titleCase(name):name,ings:ings,prep:m<0?"":L.slice(m+1,end).join("\n").trim()})});
 return out}
-function doImportTxt(f){
-if(!f)return;const rd=new FileReader();
-rd.onload=()=>{try{const list=parseRecipes(String(rd.result));
+function readFile(f,ok,fail){if(!f)return;const rd=new FileReader();rd.onload=()=>ok(String(rd.result));rd.onerror=fail;rd.readAsText(f)}
+function doImportTxt(f){readFile(f,t=>{const list=parseRecipes(t);
 if(!list.length){txtMsg='Não encontrei receitas nesse arquivo. O formato tem o nome da receita, uma linha "Ingredientes:" e uma "Modo de preparo:".';render();return}
+txtMsg="";preview={kind:"rec",list:list,cat:draft.cat};render();window.scrollTo(0,0)},()=>{txtMsg="Não consegui ler o arquivo.";render()})}
+function doImportPan(f){readFile(f,t=>{const list=parsePantry(t);
+if(!list.length){pMsg="Não encontrei itens nesse arquivo. Use um item por linha, como: arroz: 2 kg";render();return}
+pMsg="";preview={kind:"pan",list:list,mode:"sub"};render();window.scrollTo(0,0)},()=>{pMsg="Não consegui ler o arquivo.";render()})}
+function qtyTxt(x){return x.a===null?"sem quantidade":fmt(x.a)+" "+UN[x.u][0]}
+function sing(n){return norm(n).split(" ").map(w=>w.length>3?w.replace(/s$/,""):w).join(" ")}
+function planPantry(){
+const work=new Map(state.pantry.map(p=>[p.id,{a:p.a,u:p.u,n:p.n,isNew:false}])),rows=[],touched=new Set();
+preview.list.forEach(it=>{
+let id=slug(it.n,it.u),ex=work.get(id);
+if(!ex){for(const kv of work){const x=kv[1];if(UN[x.u][2]===UN[it.u][2]&&sing(x.n)===sing(it.n)){id=kv[0];ex=x;break}}}
+const from=ex?{a:ex.a,u:ex.u}:null;let to,act;
+if(!ex){to={a:it.a,u:it.u};act="novo"}
+else if(it.a===null){to={a:ex.a,u:ex.u};act="mantém"}
+else if(preview.mode==="soma"){const add=it.a*UN[it.u][3]/UN[ex.u][3];to={a:Math.round(((ex.a||0)+add)*1000)/1000,u:ex.u};act="soma"}
+else{to={a:it.a,u:it.u};act="atualiza"}
+work.set(id,{a:to.a,u:to.u,n:ex?ex.n:it.n,isNew:ex?ex.isNew:true});touched.add(id);
+rows.push({it:it,from:from,to:to,act:act})});
+return{rows:rows,work:work,touched:touched}}
+function vPrevPan(){
+const pl=planPantry();
+const rows=pl.rows.map((r,i)=>{let d;
+if(r.act==="novo")d="Novo · "+qtyTxt(r.to);
+else if(r.act==="atualiza")d="Atualiza · "+qtyTxt(r.from)+" → "+qtyTxt(r.to);
+else if(r.act==="soma")d="Soma · "+qtyTxt(r.from)+" + "+qtyTxt(r.it)+" = "+qtyTxt(r.to);
+else d="Já existe e o arquivo não tem quantidade · continua "+qtyTxt(r.from);
+return'<div class="pr"><div class="nm"><b>'+esc(r.it.n)+'</b><div class="n">'+esc(d)+'</div></div><button class="sm" data-pvrm="'+i+'" aria-label="Tirar da lista">✕</button></div>'}).join("");
+return'<div class="card"><h3 style="margin:0 0 6px">Conferir antes de importar</h3><div class="mu">'+pl.rows.length+' item(ns) no arquivo. Nada foi salvo ainda. Toque em ✕ para tirar um item da importação.</div><select id="pmode" style="width:100%;max-width:none;margin:10px 0"><option value="sub"'+(preview.mode==="sub"?" selected":"")+'>Substituir quantidades (o arquivo vale como o estoque atual)</option><option value="soma"'+(preview.mode==="soma"?" selected":"")+'>Somar às quantidades que já existem</option></select>'+(rows||'<div class="empty">Lista vazia.</div>')+'<div class="row" style="margin:12px 0 0"><button class="btn" id="pvok"'+(pl.rows.length?"":" disabled")+'>Confirmar importação</button><button class="btn g" id="pvcan">Cancelar</button></div></div>'}
+function vPrevRec(){
+const have=new Set(state.recipes.map(r=>norm(r.name))),seen=new Set();
+let n=0;
+const rows=preview.list.map((r,i)=>{const k=norm(r.name),dup=have.has(k)||seen.has(k);seen.add(k);if(!dup)n++;
+return'<div class="card" style="margin:0 0 8px"><div class="hd"><b>'+esc(r.name)+'</b><button class="sm" data-pvrm="'+i+'" aria-label="Tirar da lista">✕</button></div><div class="n">'+(dup?"Já existe, será ignorada":(preview.cat==="sobremesa"?"Sobremesa":"Comida")+" · "+r.ings.length+" ingrediente(s) · "+(r.prep?"com":"sem")+" modo de preparo")+"</div><ul>"+r.ings.map(x=>"<li><span class=\"mu\">"+(x.a!==null?esc(fmt(x.a)+" "+UN[x.u][0]):"—")+"</span> "+esc(x.n)+"</li>").join("")+"</ul></div>"}).join("");
+preview.n=n;
+return'<div class="card"><h3 style="margin:0 0 6px">Conferir antes de importar</h3><div class="mu">'+preview.list.length+' receita(s) no arquivo. Nada foi salvo ainda. Toque em ✕ para tirar uma da importação.</div></div>'+rows+'<div class="row" style="margin:0"><button class="btn" id="pvok"'+(n?"":" disabled")+'>Adicionar '+n+' receita(s)</button><button class="btn g" id="pvcan">Cancelar</button></div>'}
+function applyPan(){
+const pl=planPantry();let nw=0,up=0;
+pl.touched.forEach(id=>{const x=pl.work.get(id);if(x.isNew)nw++;else up++;savePantryItem({id:id,n:x.n,a:x.a,u:x.u})});
+pMsg="Despensa atualizada: "+nw+" novo(s) e "+up+" atualizado(s).";preview=null;render()}
+function applyRec(){
 const have=new Set(state.recipes.map(r=>norm(r.name)));let ok=0,skip=0;
-list.forEach((r,k)=>{const key=norm(r.name);if(have.has(key)){skip++;return}have.add(key);ok++;
-saveRecipe({id:Date.now()+"_"+k,cat:draft.cat,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
-txtMsg="Importadas "+ok+" receita(s) como "+(draft.cat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+"."}catch(x){txtMsg="Não consegui ler esse arquivo."}render()};
-rd.onerror=()=>{txtMsg="Não consegui ler o arquivo.";render()};rd.readAsText(f)}
+preview.list.forEach((r,k)=>{const key=norm(r.name);if(have.has(key)){skip++;return}have.add(key);ok++;
+saveRecipe({id:Date.now()+"_"+k,cat:preview.cat,name:r.name,ings:r.ings,prep:r.prep,stars:0})});
+txtMsg="Importadas "+ok+" receita(s) como "+(preview.cat==="sobremesa"?"sobremesa":"comida")+(skip?"; "+skip+" já existia(m) e foi(ram) ignorada(s)":"")+".";preview=null;render()}
 function doExport(){
 const b=new Blob([JSON.stringify({v:1,recipes:state.recipes.map(r=>({name:r.name,prep:r.prep,ings:r.ings,stars:r.stars,cat:r.cat})),pantry:state.pantry.map(p=>({n:p.n,a:p.a,u:p.u,eq:p.eq}))},null,2)],{type:"application/json"}),a=document.createElement("a");
 a.href=URL.createObjectURL(b);a.download="receitas-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
@@ -252,6 +312,9 @@ if(t.classList.contains("ck"))return;
 if(t.id==="login"){loginErr="";signInWithPopup(auth,new GoogleAuthProvider()).catch(x=>{loginErr="Não foi possível entrar ("+(x.code||x.message)+").";render()})}
 else if(t.id==="addP")addPantry();
 else if(t.id==="exp")doExport();
+else if(t.id==="pvok"){if(preview.kind==="rec")applyRec();else applyPan()}
+else if(t.id==="pvcan"){preview=null;render()}
+else if(d.pvrm!==undefined){preview.list.splice(+d.pvrm,1);render()}
 else if(d.eq){eqEdit=eqEdit===d.eq?null:d.eq;err="";render()}
 else if(t.id==="eqcan"){eqEdit=null;err="";render()}
 else if(d.eqrm){eqEdit=null;w(updateDoc(doc(db,"pantry",d.eqrm),{eq:null}));render()}
