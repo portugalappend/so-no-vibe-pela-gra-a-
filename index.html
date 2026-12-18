@@ -65,11 +65,12 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .sn{font:600 16px Fraunces,Georgia,serif;overflow-wrap:anywhere}.sq{font-weight:600;font-size:.88rem;color:var(--mu);white-space:nowrap}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:648px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:14px;padding:4px 6px 4px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:60}
 #toast button{background:none;border:0;color:inherit;font:700 14px Inter,system-ui,sans-serif;text-decoration:underline;min-height:44px;padding:0 12px;cursor:pointer}
+#shopbk{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50}#shopsheet{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:480px;max-height:80vh;overflow:auto;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;z-index:55}
 </style>
 </head>
 <body>
 <main>
-<header class="bar"><button class="ham" id="ham" aria-label="Abrir menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ttl">Minhas Receitas</h1></header>
+<header class="bar"><button class="ham" id="ham" aria-label="Abrir menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ttl">Minhas Receitas</h1><button class="btn g s" id="shop" hidden style="margin-left:auto">Compras</button></header>
 <div id="msg"></div>
 <div id="scrim" hidden></div>
 <aside id="drawer" hidden aria-label="Menu">
@@ -87,6 +88,8 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 <div class="mu" id="drEmail"></div>
 <button class="btn g s" id="out">Sair</button>
 </aside>
+<div id="shopbk" hidden></div>
+<div id="shopsheet" hidden role="dialog" aria-label="Compras"></div>
 <div id="toast" hidden><span id="toastTx"></span><button id="toastUndo">Desfazer</button></div>
 <div id="view"></div>
 </main>
@@ -109,7 +112,7 @@ function fmt(n){return String(Math.round(n*100)/100).replace(".",",")}
 function usel(cur,attr){return'<select '+attr+'>'+Object.keys(UN).map(k=>'<option value="'+k+'"'+(k===cur?" selected":"")+">"+UN[k][0]+"</option>").join("")+"</select>"}
 function fixEq(e){return e&&num(e.fa)>0&&num(e.ta)>0&&UN[e.fu]&&UN[e.tu]&&UN[e.fu][2]!==UN[e.tu][2]?{fa:num(e.fa),fu:e.fu,ta:num(e.ta),tu:e.tu}:null}
 function fixEqs(p){return(Array.isArray(p.eqs)?p.eqs:(p.eq?[p.eq]:[])).map(fixEq).filter(Boolean)}
-function fixP(p,id){return{id:id,n:String(p.n||""),a:num(p.a),u:UN[p.u]?p.u:"un",eqs:fixEqs(p)}}
+function fixP(p,id){return{id:id,n:String(p.n||""),a:num(p.a),u:UN[p.u]?p.u:"un",eqs:fixEqs(p),mx:num(p.mx),mxu:UN[p.mxu]?p.mxu:null}}
 function convert(eqs,a,fu,tu){
 if(fu===tu)return a;
 if(UN[fu][2]===UN[tu][2])return a*UN[fu][3]/UN[tu][3];
@@ -151,7 +154,7 @@ function slug(n,u){return(norm(n).replace(/ /g,"-")||String(Date.now()))+"_"+UN[
 function start(){
 stop();
 const onErr=e=>{if(e&&e.code==="permission-denied"){denied=true;render()}};
-unsubs.push(onSnapshot(collection(db,"pantry"),s=>{denied=false;state.pantry=s.docs.map(d=>fixP(d.data(),d.id)).sort((a,b)=>a.n.localeCompare(b.n));soft()},onErr));
+unsubs.push(onSnapshot(collection(db,"pantry"),s=>{denied=false;state.pantry=s.docs.map(d=>fixP(d.data(),d.id)).sort((a,b)=>a.n.localeCompare(b.n));trackMax();soft()},onErr));
 unsubs.push(onSnapshot(collection(db,"recipes"),s=>{state.recipes=s.docs.map(d=>fixR(d.data(),d.id)).sort((a,b)=>a.name.localeCompare(b.name));soft()},onErr));}
 function stop(){unsubs.forEach(f=>f());unsubs=[];state={recipes:[],pantry:[]}}
 function soft(){const a=document.activeElement;if(a&&$("view").contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;render()}
@@ -309,6 +312,40 @@ function applyCook(){
 const recs=preview.ids.map(id=>state.recipes.find(r=>r.id===id)).filter(Boolean),pl=planCook(recs);
 pl.rows.forEach(r=>{w(updateDoc(doc(db,"pantry",r.p.id),{a:r.to}))});
 pMsg="Descontado da despensa: "+pl.rows.length+" item(ns).";preview=null;render()}
+function trackMax(){
+state.pantry.forEach(p=>{if(p.a===null)return;
+let t=null;if(p.mx===null||p.mxu!==p.u)t=p.a;else if(p.a>p.mx)t=p.a;
+if(t!==null&&t>0)updateDoc(doc(db,"pantry",p.id),{mx:t,mxu:p.u}).catch(()=>{})})}
+function lowList(){
+const out=[],low=[];
+state.pantry.forEach(p=>{
+if(p.a===null)return;
+if(p.a<=0){out.push(p);return}
+const mx=p.mxu===p.u&&p.mx?p.mx:p.a,un=p.u==="un",thr=un?Math.max(1,mx/5):mx/5;
+if(mx>p.a&&p.a<=thr&&(!un||mx>1))low.push(p)});
+return{out:out,low:low}}
+function lowCard(){
+const L=lowList(),n=L.out.length+L.low.length;if(!n)return"";
+const o=opened.has("low"),hd='<div class="hd rh" data-tg="low"><h3 style="margin:0">Acabando <span class="n">('+n+')</span></h3><span class="chev">'+(o?"▾":"▸")+"</span></div>";
+if(!o)return'<div class="card">'+hd+"</div>";
+const row=(p,t)=>'<div class="pr"><div class="nm"><b>'+esc(p.n)+'</b><div class="n">'+esc(t)+"</div></div></div>";
+return'<div class="card">'+hd+L.out.map(p=>row(p,"acabou")).join("")+L.low.map(p=>{const mx=p.mxu===p.u&&p.mx?p.mx:p.a;return row(p,"sobram "+qtyTxt(p)+(mx>p.a?" de "+qtyTxt({a:mx,u:p.u}):""))}).join("")+"</div>"}
+let shopOff=new Set();
+function shopItems(){const L=lowList();return L.out.map(p=>({p:p,k:"out"})).concat(L.low.map(p=>({p:p,k:"low"})))}
+function shopText(){
+const it=shopItems().filter(x=>!shopOff.has(x.p.id)),o=it.filter(x=>x.k==="out"),l=it.filter(x=>x.k==="low"),L=[];
+if(o.length){L.push("Acabou:");o.forEach(x=>L.push("- "+x.p.n))}
+if(l.length){if(L.length)L.push("");L.push("Acabando:");l.forEach(x=>L.push("- "+x.p.n+" (sobram "+qtyTxt(x.p)+")"))}
+return"Compras\n\n"+L.join("\n")}
+function shopRender(){
+const it=shopItems();
+if(!it.length){$("shopsheet").innerHTML='<h3 style="margin:0 0 8px">Compras</h3><div class="mu">Nada acabando nem faltando agora.</div><div class="row" style="margin:12px 0 0"><button class="btn g" id="shopx">Fechar</button></div>';return}
+$("shopsheet").innerHTML='<h3 style="margin:0 0 4px">Compras</h3><div class="mu" style="margin-bottom:6px">Desmarque o que não precisa comprar.</div>'+it.map(x=>'<label class="pr" style="cursor:pointer"><input type="checkbox" class="ck" data-sh="'+x.p.id+'"'+(shopOff.has(x.p.id)?"":" checked")+'><span class="nm"><b>'+esc(x.p.n)+'</b><div class="n">'+(x.k==="out"?"acabou":"sobram "+esc(qtyTxt(x.p)))+"</div></span></label>").join("")+'<div class="row" style="margin:12px 0 0"><button class="btn" id="shopgo">Compartilhar</button><button class="btn g" id="shopcp">Copiar</button><button class="btn g" id="shopx">Fechar</button></div><div class="mu" id="shopmsg" style="margin-top:8px"></div>'}
+function shopClose(){$("shopbk").hidden=true;$("shopsheet").hidden=true}
+async function shopCopy(txt){
+let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(x){}
+$("shopmsg").textContent=ok?"Lista copiada. É só colar onde quiser.":"Não consegui copiar. Selecione e copie o texto abaixo.";
+if(!ok){const ta=document.createElement("textarea");ta.value=txt;ta.readOnly=true;ta.rows=6;ta.style.marginTop="8px";$("shopmsg").appendChild(ta);ta.focus();ta.select()}}
 function showToast(t,u){
 $("toastTx").textContent=t;toastU=u||null;$("toastUndo").hidden=!u;$("toast").hidden=false;
 clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").hidden=true;toastU=null},7000)}
@@ -392,13 +429,13 @@ function vPan(){
 if(preview&&preview.kind==="pan")return vPrevPan();
 const add='<div class="row" style="margin:0"><input id="pi" list="dl" autocomplete="off" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque num item da lista para ajustar a quantidade, a medida e as equivalências. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
 const list=state.pantry.length?state.pantry.map(rowHtml).join(""):'<div class="empty">Despensa vazia.</div>';
-return vozCard()+'<div class="sec">Itens ('+state.pantry.length+')</div>'+list+'<div class="card">'+add+'</div>'+gapsCard()+'<div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
+return lowCard()+vozCard()+'<div class="sec">Itens ('+state.pantry.length+')</div>'+list+'<div class="card">'+add+'</div>'+gapsCard()+'<div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function renderTop(){
 $("drEmail").textContent=user?(user.email||""):"";
 $("msg").innerHTML=err?'<div class="card" style="border-color:var(--ac);color:var(--ac)">'+esc(err)+"</div>":""}
 function render(){
 renderTop();
-$("ham").hidden=!user;$("nav").hidden=!user||denied;$("ttl").textContent=user&&!denied?TIT[tab]:"Minhas Receitas";if(!user)closeMenu();
+$("ham").hidden=!user;$("shop").hidden=!(user&&!denied&&tab==="pan");$("nav").hidden=!user||denied;$("ttl").textContent=user&&!denied?TIT[tab]:"Minhas Receitas";if(!user)closeMenu();
 if(user===null&&!window.__ready){$("view").innerHTML='<div class="empty">Carregando…</div>'}
 if(!user){window.__ready=true;$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Entrar</h3><p class="mu" style="margin:0 0 12px">Despensa e receitas compartilhadas da casa. Entre com sua conta Google.</p><button class="btn" id="login">Entrar com Google</button>'+(loginErr?'<p style="color:var(--ac)">'+esc(loginErr)+"</p>":"")+"</div>";return}
 if(denied){$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Sem acesso</h3><p class="mu" style="margin:0">Este email não está na lista de quem pode usar o app. Saia e entre com outra conta, ou peça para ser adicionado nas regras do banco.</p></div>';return}
@@ -420,6 +457,15 @@ $("out").onclick=()=>{closeMenu();signOut(auth)};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;closeMenu();render();window.scrollTo(0,0)}});
 themeMark();
 const v=$("view");
+$("shop").onclick=()=>{shopOff=new Set();shopRender();$("shopbk").hidden=false;$("shopsheet").hidden=false};
+$("shopbk").onclick=shopClose;
+$("shopsheet").addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.sh;if(id){if(e.target.checked)shopOff.delete(id);else shopOff.add(id)}});
+$("shopsheet").addEventListener("click",async e=>{const t=e.target;
+if(t.id==="shopx")shopClose();
+else if(t.id==="shopcp")shopCopy(shopText());
+else if(t.id==="shopgo"){const txt=shopText();
+if(navigator.share){try{await navigator.share({title:"Compras",text:txt});return}catch(x){if(x&&x.name==="AbortError")return}}
+shopCopy(txt)}});
 $("toastUndo").onclick=()=>{if(toastU){toastU();toastU=null}$("toast").hidden=true;clearTimeout(toastT)};
 let sw=null;
 function swReset(a){a.f.style.transition="transform .15s";a.f.style.transform="translateX(0)"}
