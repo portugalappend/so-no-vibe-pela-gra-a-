@@ -43,7 +43,7 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .n{font-size:.85rem;color:var(--mu)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}.top .mu{overflow:hidden;text-overflow:ellipsis}
 .ck{width:18px;height:18px;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--ac)}.btn:disabled{opacity:.5;cursor:default}
-.pw{border-bottom:1px solid var(--bd);padding:4px 0}.pw:last-child{border:0}.pw .pr{border:0}.lk{border:0;background:none;color:var(--ac);padding:0;font:inherit;font-size:.85rem;cursor:pointer;text-align:left}
+.pw{margin-bottom:8px}.pw .pr{border-bottom:0}.lk{border:0;background:none;color:var(--ac);padding:0;font:inherit;font-size:.85rem;cursor:pointer;text-align:left}
 .rh{cursor:pointer;align-items:center}.rt{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.rt .ck{margin:0}.nmr{font-weight:700;font-size:1.05rem}.stv{color:var(--wn);font-size:.9rem;letter-spacing:1px}.rr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.chev{color:var(--mu)}
 .stp{display:flex;align-items:center;gap:2px;margin-top:12px}.st{border:0;background:none;color:var(--mu);opacity:.45;font-size:1.7rem;cursor:pointer;padding:0 2px;line-height:1}.st.on{color:var(--wn);opacity:1}
 .nmb{border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:4px}
@@ -60,6 +60,11 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .dsp{height:1px;background:var(--bd);margin:12px 0}.dl{margin:0 8px 4px;font-size:.85rem}
 .seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}.seg button{flex:1;border:0;background:none;color:var(--mu);min-height:40px;border-radius:9px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 0 0 1px var(--bd)}
 #drEmail{margin:0 8px 8px;overflow-wrap:anywhere}
+.sr{position:relative;border-radius:14px;overflow:hidden}.fg{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:0 16px;background:var(--card);border:1px solid var(--bd);border-radius:14px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.act{position:absolute;top:0;bottom:0;width:120px;display:grid;place-items:center;color:var(--onac);font-weight:600;font-size:.9rem;text-align:center;padding:0 8px}.al{left:0;background:var(--wn)}.ar{right:0;background:var(--ac)}
+.sn{font:600 16px Fraunces,Georgia,serif;overflow-wrap:anywhere}.sq{font-weight:600;font-size:.88rem;color:var(--mu);white-space:nowrap}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:648px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:14px;padding:4px 6px 4px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:60}
+#toast button{background:none;border:0;color:inherit;font:700 14px Inter,system-ui,sans-serif;text-decoration:underline;min-height:44px;padding:0 12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -82,6 +87,7 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 <div class="mu" id="drEmail"></div>
 <button class="btn g s" id="out">Sair</button>
 </aside>
+<div id="toast" hidden><span id="toastTx"></span><button id="toastUndo">Desfazer</button></div>
 <div id="view"></div>
 </main>
 <script type="module">
@@ -93,7 +99,7 @@ const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const TP={proteina:"Proteína",leguminosa:"Leguminosa",carboidrato:"Carboidrato",vegetais:"Vegetais",acompanhamentos:"Acompanhamento"},REQ=["carboidrato","leguminosa","proteina"];
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),mont={carboidrato:null,leguminosa:null,proteina:null,vegetais:null,acompanhamentos:null},fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,eqMsg="",gapQty={},gapUnit={},gapsAll=false,sugU={},unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),mont={carboidrato:null,leguminosa:null,proteina:null,vegetais:null,acompanhamentos:null},fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,eqMsg="",gapQty={},gapUnit={},gapsAll=false,sugU={},pOpen=null,vozTxt="",vozSkip=new Set(),unsubs=[];
 const $=id=>document.getElementById(id);
 function blank(){return{cat:"comida",tipos:[],completo:true,name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -127,7 +133,7 @@ function toks(n){const t=norm(n).replace(/\bsabor\b.*$/,"").split(" ").filter(Bo
 function nkey(n){return Array.from(new Set(toks(n))).sort().join(" ")}
 function nameMatch(a,b){const x=nkey(a);return x!==""&&x===nkey(b)}
 function check(i){
-const ms=state.pantry.filter(p=>nameMatch(i.n,p.n));
+const ms=state.pantry.filter(p=>nameMatch(i.n,p.n)&&!(p.a!==null&&p.a<=0));
 if(!ms.length)return{s:"miss"};
 if(i.a===null)return{s:"ok"};
 const g=UN[i.u][2],f=UN[i.u][3];let tot=0,comp=false,anyNull=false;
@@ -301,11 +307,90 @@ function applyCook(){
 const recs=preview.ids.map(id=>state.recipes.find(r=>r.id===id)).filter(Boolean),pl=planCook(recs);
 pl.rows.forEach(r=>{w(updateDoc(doc(db,"pantry",r.p.id),{a:r.to}))});
 pMsg="Descontado da despensa: "+pl.rows.length+" item(ns).";preview=null;render()}
+function showToast(t,u){
+$("toastTx").textContent=t;toastU=u||null;$("toastUndo").hidden=!u;$("toast").hidden=false;
+clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").hidden=true;toastU=null},7000)}
+let toastT=null,toastU=null;
+function doUsei(id){
+const p=state.pantry.find(x=>x.id===id);if(!p)return;
+if(p.a===null){showToast(p.n+": sem quantidade para tirar. Toque no item para informar.");return}
+const st=STEP[p.u],old=p.a,nv=Math.max(0,Math.round((old-st)*1000)/1000),ref=doc(db,"pantry",id);
+w(updateDoc(ref,{a:nv}));
+showToast(p.n+" −"+qtyTxt({a:Math.min(st,old),u:p.u})+" · "+(nv<=0?"acabou":"sobram "+qtyTxt({a:nv,u:p.u})),()=>w(updateDoc(ref,{a:old})))}
+function doAcabou(id){
+const p=state.pantry.find(x=>x.id===id);if(!p)return;
+const old=p.a,ref=doc(db,"pantry",id);w(updateDoc(ref,{a:0}));
+showToast(p.n+": acabou",()=>w(updateDoc(ref,{a:old})))}
+function rowHtml(p){
+const o=pOpen===p.id;
+let h='<div class="sr"><div class="act al">Acabou</div><div class="act ar">Usei '+esc(qtyTxt({a:STEP[p.u],u:p.u}))+'</div><div class="fg" data-sw="'+p.id+'"><span class="sn">'+esc(p.n)+(p.eqs.length?" ≈":"")+'</span><b class="sq">'+esc(p.a===null?"sem quantidade":p.a<=0?"acabou":qtyTxt(p))+"</b></div></div>";
+if(o)h+='<div class="pr" style="margin:-4px 0 10px;border:1px solid var(--bd);border-radius:14px;padding:8px 10px;background:var(--card)"><span class="nm mu">Ajustar</span><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-eq="'+p.id+'" aria-label="Equivalências" title="Equivalências">≈</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p);
+return'<div class="pw">'+h+"</div>"}
+const NUMW={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12};
+const VOUT=new Set(["comi","comeu","comemos","bebi","bebeu","tomei","usei","usou","gastei","gastou","consumi","consumiu","tirei","tirou"]),VZERO=new Set(["acabou","acabaram","terminou","terminaram","zerou","acabei"]),VIN=new Set(["comprei","comprou","compramos","ganhei","trouxe","chegou","chegaram","adicionei","coloquei","repus"]),VFILL=new Set(["eu","nos","hoje","ontem","agora","ja","tambem","mais","gente","o","a","os","as"]);
+function vozParse(text){
+const out=[];let mode="out";
+text.replace(/\r/g,"").split(/\s*(?:,|;|\.|\n)\s*|\s+e\s+/i).forEach((seg,i)=>{
+const toks=seg.trim().split(/\s+/).filter(Boolean);
+for(;;){const t=toks.length?norm(toks[0]):"";
+if(VOUT.has(t)){mode="out";toks.shift()}else if(VZERO.has(t)){mode="zero";toks.shift()}else if(VIN.has(t)){mode="in";toks.shift()}
+else if(VFILL.has(t)&&toks.length>1)toks.shift();else break}
+if(!toks.length)return;
+let str=toks.join(" ");
+str=str.replace(/^(?:meia|meio)\s+d[uú]zia(?=\s|$)/i,"6").replace(/^(?:uma|um)\s+d[uú]zia(?=\s|$)/i,"12").replace(/^d[uú]zia(?=\s|$)/i,"12").replace(/^(meio|meia)(?=\s|$)/i,"0,5");
+str=str.replace(/^([A-Za-zÀ-ú]+)(?=\s|$)/,(m,wd)=>NUMW[norm(wd)]!==undefined?String(NUMW[norm(wd)]):m);
+let n,a=1,u="un";
+const cp=str.match(/^(\d+(?:[.,]\d+)?)\s+copos?\s+(?:de\s+)?(.+)$/i);
+if(cp){a=numOf(cp[1])*250;u="ml";n=cp[2]}
+else if(/^\d/.test(str)){const it=parseIng(str);n=it.n;a=it.a===null?1:it.a;u=it.u}
+else n=str.replace(/^(?:o|a|os|as|de|do|da)\s+/i,"");
+n=n.replace(/^(?:de|do|da)\s+/i,"");
+if(u==="un"){const c=n.match(CONT)||n.match(/^(?:fatias?|peda[çc]os?|unidades?|pe[çc]as?)\s+(?:de\s+)?(.+)$/i);if(c)n=c[1]}
+n=cap(n.trim());if(!n)return;
+out.push({i:i,mode:mode,n:n,a:mode==="zero"?null:a,u:u})});
+return out}
+function vozPlan(){
+const items=vozParse(vozTxt).filter(x=>!vozSkip.has(x.i)),rows=[],warn=[],work=new Map(state.pantry.map(p=>[p.id,p.a]));
+items.forEach(it=>{
+const p=state.pantry.find(x=>nameMatch(it.n,x.n));
+if(!p){
+if(it.mode==="in")rows.push({it:it,p:null,id:slug(it.n,it.u),to:it.a});
+else warn.push(it.n+": não encontrei na despensa.");
+return}
+const cur=work.get(p.id);
+if(it.mode==="zero"){rows.push({it:it,p:p,from:cur,to:0,orig:p.a});work.set(p.id,0);return}
+const cv=convert(p.eqs,it.a,it.u,p.u);
+if(cv===null){warn.push(it.n+": sem equivalência entre "+UN[it.u][0]+" e "+UN[p.u][0]+". Toque no item na lista para cadastrar.");return}
+let to;
+if(cur===null){if(it.mode==="in")to=Math.round(cv*1000)/1000;else{warn.push(it.n+": o item está sem quantidade.");return}}
+else to=it.mode==="in"?Math.round((cur+cv)*1000)/1000:Math.max(0,Math.round((cur-cv)*1000)/1000);
+rows.push({it:it,p:p,from:cur,to:to,orig:p.a});work.set(p.id,to)});
+return{rows:rows,warn:warn}}
+function vozHtml(){
+if(!vozTxt.trim())return"";
+const pl=vozPlan();
+const rows=pl.rows.map(r=>{
+let d;
+if(!r.p)d="Novo · "+qtyTxt({a:r.to,u:r.it.u});
+else if(r.it.mode==="zero")d="Acabou · "+qtyTxt({a:r.from,u:r.p.u})+" → 0";
+else d=(r.it.mode==="in"?"Entra ":"Sai ")+qtyTxt({a:r.it.a,u:r.it.u})+" · "+qtyTxt({a:r.from,u:r.p.u})+" → "+qtyTxt({a:r.to,u:r.p.u});
+return'<div class="pr"><div class="nm"><b>'+esc(r.p?r.p.n:r.it.n)+'</b><div class="n">'+esc(d)+'</div></div><button class="sm" data-vzrm="'+r.it.i+'" aria-label="Tirar da lista">✕</button></div>'}).join("");
+return'<div class="sec" style="margin-top:14px">Entendi assim</div>'+(rows||'<div class="n">Não entendi nenhum item.</div>')+(pl.warn.length?'<div class="n" style="margin-top:8px;color:var(--wn)">'+pl.warn.map(x=>esc(x)).join("<br>")+"</div>":"")+'<div class="row" style="margin:12px 0 0"><button class="btn" id="vzok"'+(pl.rows.length?"":" disabled")+'>Aplicar</button><button class="btn g" id="vzcl">Limpar</button></div>'}
+function applyVoz(){
+const pl=vozPlan();if(!pl.rows.length)return;
+const undo=[];
+pl.rows.forEach(r=>{
+if(r.p){const ref=doc(db,"pantry",r.p.id),old=r.orig;w(updateDoc(ref,{a:r.to}));undo.push(()=>w(updateDoc(ref,{a:old})))}
+else{savePantryItem({id:r.id,n:r.it.n,a:r.to,u:r.it.u});undo.push(()=>w(deleteDoc(doc(db,"pantry",r.id))))}});
+vozTxt="";vozSkip=new Set();render();
+showToast("Despensa atualizada: "+pl.rows.length+" item(ns)",()=>undo.slice().reverse().forEach(f=>f()))}
+function vozCard(){
+return'<div class="card"><h3 style="margin:0 0 6px">Usei / comprei</h3><div class="mu">Escreva ou dite pelo microfone do teclado do celular. Ex.: "comi uma banana e dois ovos", "comprei 2 litros de leite", "acabou o arroz".</div><textarea id="voz" rows="2" placeholder="comi uma banana, dois ovos e um iogurte" style="margin-top:10px">'+esc(vozTxt)+'</textarea><div id="vozOut">'+vozHtml()+"</div></div>"}
 function vPan(){
 if(preview&&preview.kind==="pan")return vPrevPan();
-const add='<div class="row" style="margin:0"><input id="pi" list="dl" autocomplete="off" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
-const list=state.pantry.length?state.pantry.map(p=>'<div class="pw"><div class="pr"><button class="nm nmb" data-eq="'+p.id+'">'+esc(p.n)+(p.eqs.length?" ≈":"")+'</button><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p)+'</div>').join(""):'<div class="empty">Despensa vazia.</div>';
-return'<div class="card">'+add+'</div>'+gapsCard()+'<div class="card">'+list+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
+const add='<div class="row" style="margin:0"><input id="pi" list="dl" autocomplete="off" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque num item da lista para ajustar a quantidade, a medida e as equivalências. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
+const list=state.pantry.length?state.pantry.map(rowHtml).join(""):'<div class="empty">Despensa vazia.</div>';
+return vozCard()+'<div class="sec">Itens ('+state.pantry.length+')</div>'+list+'<div class="card">'+add+'</div>'+gapsCard()+'<div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function renderTop(){
 $("drEmail").textContent=user?(user.email||""):"";
 $("msg").innerHTML=err?'<div class="card" style="border-color:var(--ac);color:var(--ac)">'+esc(err)+"</div>":""}
@@ -333,7 +418,19 @@ $("out").onclick=()=>{closeMenu();signOut(auth)};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;closeMenu();render();window.scrollTo(0,0)}});
 themeMark();
 const v=$("view");
-v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k][d.in]=e.target.value;else if(d.sq!==undefined)gapQty[d.sq]=e.target.value;else if(e.target.id==="pi"){const u=sugU[nkey(e.target.value)];if(u&&$("pu"))$("pu").value=u}else if(e.target.id==="rn")draft.name=e.target.value;else if(e.target.id==="rp")draft.prep=e.target.value});
+$("toastUndo").onclick=()=>{if(toastU){toastU();toastU=null}$("toast").hidden=true;clearTimeout(toastT)};
+let sw=null;
+function swReset(a){a.f.style.transition="transform .15s";a.f.style.transform="translateX(0)"}
+v.addEventListener("pointerdown",e=>{const f=e.target.closest(".fg[data-sw]");if(!f||(e.pointerType==="mouse"&&e.button!==0))return;
+sw={f:f,id:f.dataset.sw,x:e.clientX,y:e.clientY,dx:0,drag:false,lock:null};try{f.setPointerCapture(e.pointerId)}catch(x){}});
+v.addEventListener("pointermove",e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+if(sw.lock===null&&(Math.abs(dx)>8||Math.abs(dy)>8))sw.lock=Math.abs(dx)>Math.abs(dy)?"h":"v";
+if(sw.lock==="h"){sw.drag=true;sw.dx=Math.max(-120,Math.min(120,dx));sw.f.style.transition="none";sw.f.style.transform="translateX("+sw.dx+"px)"}});
+v.addEventListener("pointerup",e=>{if(!sw)return;const q=sw;sw=null;
+if(q.drag){swReset(q);if(q.dx<=-80)doUsei(q.id);else if(q.dx>=80)doAcabou(q.id)}
+else if(q.lock===null){pOpen=pOpen===q.id?null:q.id;render()}});
+v.addEventListener("pointercancel",()=>{if(sw){swReset(sw);sw=null}});
+v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k][d.in]=e.target.value;else if(d.sq!==undefined)gapQty[d.sq]=e.target.value;else if(e.target.id==="pi"){const u=sugU[nkey(e.target.value)];if(u&&$("pu"))$("pu").value=u}else if(e.target.id==="voz"){vozTxt=e.target.value;vozSkip=new Set();$("vozOut").innerHTML=vozHtml()}else if(e.target.id==="rn")draft.name=e.target.value;else if(e.target.id==="rp")draft.prep=e.target.value});
 v.addEventListener("change",e=>{
 if(e.target.id==="imp"){doImport(e.target.files[0]);e.target.value="";return}
 const d=e.target.dataset;
@@ -501,6 +598,9 @@ else if(d.cookm){preview={kind:"cook",ids:d.cookm.split("|")};render();window.sc
 else if(d.gapall){gapsAll=!gapsAll;render()}
 else if(d.sadd){const g=pantryGaps().find(x=>x.k===d.sadd);
 if(g){const u=gapUnit[g.k]||g.u,a=numOf((gapQty[g.k]||"").trim());savePantryItem({id:slug(g.n,u),n:g.n,a:a,u:u});delete gapQty[g.k];delete gapUnit[g.k]}}
+else if(t.id==="vzok")applyVoz();
+else if(t.id==="vzcl"){vozTxt="";vozSkip=new Set();render()}
+else if(d.vzrm!==undefined){vozSkip.add(+d.vzrm);$("vozOut").innerHTML=vozHtml()}
 else if(d.rp!==undefined)w(deleteDoc(doc(db,"pantry",d.rp)));
 else if(d.inc!==undefined)bump(d.inc,1);
 else if(d.dec!==undefined)bump(d.dec,-1);
