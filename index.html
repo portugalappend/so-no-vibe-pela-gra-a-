@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <title>Minhas Receitas</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem("tema");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;600&display=swap">
 <style>
-:root{--bg:#fbf7f1;--card:#fff;--tx:#2b2620;--mu:#7a7064;--ac:#d9622b;--ac2:#fbe6da;--ok:#2f8f5b;--ok2:#dff3e7;--wn:#b7791f;--wn2:#fbefd5;--bd:#e8dfd2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a17;--card:#27231f;--tx:#f2ece3;--mu:#a99d8e;--ac:#f08a52;--ac2:#3c2a20;--ok:#6fd09a;--ok2:#1f3a2c;--wn:#e8b75a;--wn2:#3a3020;--bd:#3a342d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1d1a17;--card:#27231f;--tx:#f2ece3;--mu:#a99d8e;--ac:#f08a52;--ac2:#3c2a20;--ok:#6fd09a;--ok2:#1f3a2c;--wn:#e8b75a;--wn2:#3a3020;--bd:#3a342d;color-scheme:dark}
+:root{--bg:#FBF5EA;--card:#fff;--tx:#2B2118;--mu:#6B5B4B;--ac:#B4492A;--ac2:#F6E3D8;--ok:#2F6B3F;--ok2:#E3F0E0;--wn:#9A5B00;--wn2:#FBEBCB;--bd:#E7DBC7;--onac:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1C1712;--card:#261F18;--tx:#F3EBDD;--mu:#B3A592;--ac:#E8855F;--ac2:#3B2A20;--ok:#7FD0A0;--ok2:#1F3A2B;--wn:#E8B75A;--wn2:#3A2F1A;--bd:#3A3027;--onac:#1C1712;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1C1712;--card:#261F18;--tx:#F3EBDD;--mu:#B3A592;--ac:#E8855F;--ac2:#3B2A20;--ok:#7FD0A0;--ok2:#1F3A2B;--wn:#E8B75A;--wn2:#3A2F1A;--bd:#3A3027;--onac:#1C1712;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:680px;margin:0 auto;padding:16px}
-h1{font-size:1.5rem;margin:4px 0 12px}
-nav{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px;margin-bottom:16px}
-nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 4px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
-nav button.on{background:var(--ac);color:#fff}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h1{font:700 1.7rem/1.1 Fraunces,Georgia,serif;margin:0}h3,.nmr{font-family:Fraunces,Georgia,serif}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
 input,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
 textarea{min-height:70px;resize:vertical}
 .row{display:flex;gap:8px;margin-bottom:8px}.row input:first-child{flex:2}
-.btn{border:0;background:var(--ac);color:#fff;padding:10px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.btn{border:0;background:var(--ac);color:var(--onac);padding:10px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
 .btn.g{background:var(--ac2);color:var(--ac)}.btn.s{padding:6px 10px;font-size:.85rem}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{background:var(--ac2);color:var(--tx);border-radius:99px;padding:5px 6px 5px 12px;display:inline-flex;gap:6px;align-items:center;font-size:.92rem}
@@ -47,39 +47,43 @@ li.short::before{content:"≈ ";color:var(--wn);font-weight:700}li.chk::before{c
 .rh{cursor:pointer;align-items:center}.rt{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.rt .ck{margin:0}.nmr{font-weight:700;font-size:1.05rem}.stv{color:var(--wn);font-size:.9rem;letter-spacing:1px}.rr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.chev{color:var(--mu)}
 .stp{display:flex;align-items:center;gap:2px;margin-top:12px}.st{border:0;background:none;color:var(--mu);opacity:.45;font-size:1.7rem;cursor:pointer;padding:0 2px;line-height:1}.st.on{color:var(--wn);opacity:1}
 .nmb{border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:4px}
-.fc{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:6px 14px;border-radius:99px;font:inherit;cursor:pointer}.fc.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.sec{font-size:.95rem;font-weight:700;color:var(--mu);margin:18px 0 8px}.tp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:99px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer}.tp .ck{margin:0}
-nav button{font-size:.88rem}.opt{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:12px;font:inherit;cursor:pointer}.opt.on{background:var(--ac);color:#fff;border-color:var(--ac)}.opt.on .stv{color:#fff}.opt:disabled{opacity:.4;cursor:default;text-decoration:line-through}
-[hidden]{display:none!important}#scan{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px))}.scb{max-width:680px;margin:0 auto}#scVideo{width:100%;max-height:45vh;background:#000;border-radius:12px;object-fit:cover;margin-top:10px}
+.fc{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:6px 14px;border-radius:99px;font:inherit;cursor:pointer}.fc.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.sec{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:18px 0 8px}.tp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:99px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer}.tp .ck{margin:0}
+.opt{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:12px;font:inherit;cursor:pointer}.opt.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}.opt.on .stv{color:var(--onac)}.opt:disabled{opacity:.4;cursor:default;text-decoration:line-through}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.ham{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;display:grid;place-items:center;cursor:pointer}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);background:var(--card);border-right:1px solid var(--bd);z-index:40;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.dh{font:700 1.2rem/1.2 Fraunces,Georgia,serif;margin:4px 8px 12px}#nav{display:flex;flex-direction:column;gap:4px}
+.mi{display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--tx);padding:12px;border-radius:12px;font:600 16px Inter,system-ui,sans-serif;text-align:left;min-height:48px;cursor:pointer}.mi.on{background:var(--ac2);color:var(--ac)}
+.dsp{height:1px;background:var(--bd);margin:12px 0}.dl{margin:0 8px 4px;font-size:.85rem}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}.seg button{flex:1;border:0;background:none;color:var(--mu);min-height:40px;border-radius:9px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 0 0 1px var(--bd)}
+#drEmail{margin:0 8px 8px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
-<h1>🍳 Minhas Receitas</h1>
-<div class="top" id="top"></div>
+<header class="bar"><button class="ham" id="ham" aria-label="Abrir menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ttl">Minhas Receitas</h1></header>
 <div id="msg"></div>
-<nav id="nav" style="display:none">
-<button data-t="make" class="on">Posso fazer</button>
-<button data-t="mont">Montar prato</button>
-<button data-t="rec">Receitas</button>
-<button data-t="pan">Despensa</button>
+<div id="scrim" hidden></div>
+<aside id="drawer" hidden aria-label="Menu">
+<div class="dh">Minhas Receitas</div>
+<nav id="nav" aria-label="Seções">
+<button class="mi on" data-t="make"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Posso fazer</button>
+<button class="mi" data-t="mont"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Montar prato</button>
+<button class="mi" data-t="rec"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>Receitas</button>
+<button class="mi" data-t="pan"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Despensa</button>
 </nav>
+<div class="dsp"></div>
+<div class="mu dl">Tema</div>
+<div class="seg" id="seg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Escuro</button></div>
+<div class="dsp"></div>
+<div class="mu" id="drEmail"></div>
+<button class="btn g s" id="out">Sair</button>
+</aside>
 <div id="view"></div>
 </main>
-<div id="scan" hidden><div class="scb">
-<div class="hd" style="margin-bottom:10px"><b>Escanear código de barras</b><button class="btn g s" id="scClose">Fechar</button></div>
-<div class="row"><button class="btn" id="scIn">Entrou</button><button class="btn g" id="scOut">Saiu</button></div>
-<video id="scVideo" playsinline muted autoplay></video>
-<div class="mu" id="scMsg" style="margin:10px 0"></div>
-<div class="row"><input id="scCode" inputmode="numeric" placeholder="Ou digite / leia o código" autocomplete="off"><button class="btn s" id="scGo">OK</button></div>
-<div id="scReg" class="card" hidden style="margin-top:12px"><h3 id="scRegT" style="margin:0 0 8px"></h3>
-<input id="scRn" list="dl2" autocomplete="off" placeholder="Nome do produto (ex.: Leite condensado)" style="margin-bottom:8px">
-<div class="row"><input class="q" id="scRa" inputmode="decimal" placeholder="Qtd." style="flex:0 0 72px"><select id="scRu"></select></div>
-<div class="mu" style="margin-bottom:8px">Quantidade que entra (ou sai) a cada leitura. Ex.: leite = 1 l, arroz = 5 kg, caixa de ovos = 12 un.</div>
-<div class="row"><button class="btn" id="scRsave">Salvar</button><button class="btn g" id="scRcan">Cancelar</button></div></div>
-<span id="scDl"></span>
-<div class="mu" id="scLog" style="margin-top:12px"></div>
-</div></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -89,7 +93,7 @@ const auth=getAuth(app),db=getFirestore(app);
 const UN={un:["un",0,"c",1],g:["g",0,"m",1],kg:["kg",0,"m",1000],ml:["ml",0,"v",1],l:["l",0,"v",1000],xic:["xíc.",0,"v",240],cs:["c. sopa",0,"v",15],cc:["c. chá",0,"v",5]};
 const TP={proteina:"Proteína",leguminosa:"Leguminosa",carboidrato:"Carboidrato",vegetais:"Vegetais",acompanhamentos:"Acompanhamento"},REQ=["carboidrato","leguminosa","proteina"];
 const STEP={un:1,g:100,kg:.5,ml:100,l:.5,xic:.5,cs:1,cc:1};
-let state={recipes:[],pantry:[],codes:{}},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),mont={carboidrato:null,leguminosa:null,proteina:null,vegetais:null,acompanhamentos:null},fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,eqMsg="",gapQty={},gapUnit={},gapsAll=false,sugU={},bcShow=false,unsubs=[];
+let state={recipes:[],pantry:[]},tab="make",editing=null,draft=blank(),user=null,denied=false,err="",bkMsg="",loginErr="",sel=new Set(),opened=new Set(),mont={carboidrato:null,leguminosa:null,proteina:null,vegetais:null,acompanhamentos:null},fcat="todas",txtMsg="",pMsg="",preview=null,eqEdit=null,eqMsg="",gapQty={},gapUnit={},gapsAll=false,sugU={},unsubs=[];
 const $=id=>document.getElementById(id);
 function blank(){return{cat:"comida",tipos:[],completo:true,name:"",ings:[{n:"",a:"",u:"un"},{n:"",a:"",u:"un"}],prep:""}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -142,9 +146,8 @@ function start(){
 stop();
 const onErr=e=>{if(e&&e.code==="permission-denied"){denied=true;render()}};
 unsubs.push(onSnapshot(collection(db,"pantry"),s=>{denied=false;state.pantry=s.docs.map(d=>fixP(d.data(),d.id)).sort((a,b)=>a.n.localeCompare(b.n));soft()},onErr));
-unsubs.push(onSnapshot(collection(db,"recipes"),s=>{state.recipes=s.docs.map(d=>fixR(d.data(),d.id)).sort((a,b)=>a.name.localeCompare(b.name));soft()},onErr));
-unsubs.push(onSnapshot(collection(db,"barcodes"),s=>{state.codes={};s.docs.forEach(d=>{const x=d.data();state.codes[d.id]={n:String(x.n||""),a:num(x.a),u:UN[x.u]?x.u:"un"}});soft()},onErr))}
-function stop(){unsubs.forEach(f=>f());unsubs=[];state={recipes:[],pantry:[],codes:{}}}
+unsubs.push(onSnapshot(collection(db,"recipes"),s=>{state.recipes=s.docs.map(d=>fixR(d.data(),d.id)).sort((a,b)=>a.name.localeCompare(b.name));soft()},onErr));}
+function stop(){unsubs.forEach(f=>f());unsubs=[];state={recipes:[],pantry:[]}}
 function soft(){const a=document.activeElement;if(a&&$("view").contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;render()}
 onAuthStateChanged(auth,u=>{user=u;denied=false;if(u)start();else stop();render()});
 /* telas */
@@ -298,29 +301,37 @@ function applyCook(){
 const recs=preview.ids.map(id=>state.recipes.find(r=>r.id===id)).filter(Boolean),pl=planCook(recs);
 pl.rows.forEach(r=>{w(updateDoc(doc(db,"pantry",r.p.id),{a:r.to}))});
 pMsg="Descontado da despensa: "+pl.rows.length+" item(ns).";preview=null;render()}
-function bcCard(){
-const ks=Object.keys(state.codes);if(!ks.length)return"";
-const rows=bcShow?ks.sort((x,y)=>state.codes[x].n.localeCompare(state.codes[y].n)).map(k=>{const c=state.codes[k];return'<div class="pr"><div class="nm"><b>'+esc(c.n)+'</b><div class="n">'+esc(k)+" · "+esc(qtyTxt({a:c.a,u:c.u}))+'</div></div><button class="sm" data-bced="'+k+'" aria-label="Editar">✎</button><button class="sm" data-bcdel="'+k+'" aria-label="Apagar">✕</button></div>'}).join(""):"";
-return'<div class="card"><div class="hd"><b>Códigos de barras</b><button class="btn g s" data-bcshow="1">'+(bcShow?"Ocultar":"Ver "+ks.length)+"</button></div>"+rows+"</div>"}
 function vPan(){
 if(preview&&preview.kind==="pan")return vPrevPan();
-const add='<div class="row" style="margin:0"><input id="pi" list="dl" autocomplete="off" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0;flex-wrap:wrap"><button class="btn" id="addP">Adicionar à despensa</button><button class="btn g" id="scOpen">Escanear</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
+const add='<div class="row" style="margin:0"><input id="pi" list="dl" autocomplete="off" placeholder="Item (ex.: ovo)"><input class="q" id="pq" inputmode="decimal" placeholder="Qtd."><select id="pu">'+Object.keys(UN).map(k=>'<option value="'+k+'">'+UN[k][0]+"</option>").join("")+'</select></div><div class="row" style="margin:8px 0 0"><button class="btn" id="addP">Adicionar à despensa</button><label class="btn g" style="cursor:pointer">Importar .txt<input type="file" id="impp" accept=".txt,text/plain" hidden></label></div><div class="mu" style="margin-top:6px">Se o item já existir, a quantidade é somada. Toque no nome de um item para definir equivalência entre medidas. Tudo aqui aparece para quem da casa estiver logado. Para importar uma lista, use um item por linha, como arroz: 2 kg ou 6 ovos.</div><div class="mu" style="margin-top:6px">'+esc(pMsg)+'</div>';
 const list=state.pantry.length?state.pantry.map(p=>'<div class="pw"><div class="pr"><button class="nm nmb" data-eq="'+p.id+'">'+esc(p.n)+(p.eqs.length?" ≈":"")+'</button><button class="sm" data-dec="'+p.id+'">−</button><input data-pa="'+p.id+'" inputmode="decimal" placeholder="—" value="'+(p.a===null?"":fmt(p.a))+'">'+usel(p.u,'data-pu="'+p.id+'"')+'<button class="sm" data-inc="'+p.id+'">+</button><button class="sm" data-rp="'+p.id+'" aria-label="Remover">✕</button></div>'+eqBlock(p)+'</div>').join(""):'<div class="empty">Despensa vazia.</div>';
-return'<div class="card">'+add+'</div>'+gapsCard()+bcCard()+'<div class="card">'+list+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
+return'<div class="card">'+add+'</div>'+gapsCard()+'<div class="card">'+list+'</div><div class="card"><h3 style="margin:0 0 6px">Backup</h3><div class="mu">Exportar baixa um arquivo com tudo. Importar adiciona ou atualiza itens e receitas a partir de um arquivo.</div><div class="row" style="margin:10px 0 0"><button class="btn" id="exp">Exportar</button><label class="btn g" style="cursor:pointer">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="mu" style="margin-top:8px">'+esc(bkMsg)+"</div></div>"}
 function renderTop(){
-$("top").innerHTML=user?'<span class="mu">'+esc(user.email||"")+'</span><button class="btn g s" id="out">Sair</button>':"";
+$("drEmail").textContent=user?(user.email||""):"";
 $("msg").innerHTML=err?'<div class="card" style="border-color:var(--ac);color:var(--ac)">'+esc(err)+"</div>":""}
 function render(){
 renderTop();
-$("nav").style.display=user&&!denied?"flex":"none";
+$("ham").hidden=!user;$("nav").hidden=!user||denied;$("ttl").textContent=user&&!denied?TIT[tab]:"Minhas Receitas";if(!user)closeMenu();
 if(user===null&&!window.__ready){$("view").innerHTML='<div class="empty">Carregando…</div>'}
 if(!user){window.__ready=true;$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Entrar</h3><p class="mu" style="margin:0 0 12px">Despensa e receitas compartilhadas da casa. Entre com sua conta Google.</p><button class="btn" id="login">Entrar com Google</button>'+(loginErr?'<p style="color:var(--ac)">'+esc(loginErr)+"</p>":"")+"</div>";return}
 if(denied){$("view").innerHTML='<div class="card"><h3 style="margin:0 0 8px">Sem acesso</h3><p class="mu" style="margin:0">Este email não está na lista de quem pode usar o app. Saia e entre com outra conta, ou peça para ser adicionado nas regras do banco.</p></div>';return}
 if(preview&&preview.kind==="cook"){$("view").innerHTML=vPrevCook();return}
-Array.prototype.forEach.call($("nav").children,b=>{b.className=b.dataset.t===tab?"on":""});
+Array.prototype.forEach.call($("nav").children,b=>{b.className="mi"+(b.dataset.t===tab?" on":"")});
 $("view").innerHTML=(tab==="make"?vMake():tab==="mont"?vMont():tab==="rec"?vRec()+dlHtml():vPan()+dlHtml())}
 /* eventos */
-$("nav").addEventListener("click",e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){tab=t;render()}});
+const TIT={make:"Posso fazer",mont:"Montar prato",rec:"Receitas",pan:"Despensa"};
+function openMenu(){$("drawer").hidden=false;$("scrim").hidden=false;$("ham").setAttribute("aria-expanded","true")}
+function closeMenu(){$("drawer").hidden=true;$("scrim").hidden=true;$("ham").setAttribute("aria-expanded","false")}
+function themeGet(){try{const t=localStorage.getItem("tema");return t==="light"||t==="dark"?t:"auto"}catch(e){return"auto"}}
+function themeMark(){const t=themeGet();Array.prototype.forEach.call($("seg").children,b=>{b.className=b.dataset.th===t?"on":""})}
+function themeSet(t){try{if(t==="auto")localStorage.removeItem("tema");else localStorage.setItem("tema",t)}catch(e){}
+if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);themeMark()}
+$("ham").onclick=()=>{$("drawer").hidden?openMenu():closeMenu()};
+$("scrim").onclick=closeMenu;
+$("seg").addEventListener("click",e=>{const t=e.target.dataset&&e.target.dataset.th;if(t)themeSet(t)});
+$("out").onclick=()=>{closeMenu();signOut(auth)};
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;closeMenu();render();window.scrollTo(0,0)}});
+themeMark();
 const v=$("view");
 v.addEventListener("input",e=>{const d=e.target.dataset;if(d.in)draft.ings[+d.k][d.in]=e.target.value;else if(d.sq!==undefined)gapQty[d.sq]=e.target.value;else if(e.target.id==="pi"){const u=sugU[nkey(e.target.value)];if(u&&$("pu"))$("pu").value=u}else if(e.target.id==="rn")draft.name=e.target.value;else if(e.target.id==="rp")draft.prep=e.target.value});
 v.addEventListener("change",e=>{
@@ -490,10 +501,6 @@ else if(d.cookm){preview={kind:"cook",ids:d.cookm.split("|")};render();window.sc
 else if(d.gapall){gapsAll=!gapsAll;render()}
 else if(d.sadd){const g=pantryGaps().find(x=>x.k===d.sadd);
 if(g){const u=gapUnit[g.k]||g.u,a=numOf((gapQty[g.k]||"").trim());savePantryItem({id:slug(g.n,u),n:g.n,a:a,u:u});delete gapQty[g.k];delete gapUnit[g.k]}}
-else if(t.id==="scOpen")scOpen();
-else if(d.bcshow){bcShow=!bcShow;render()}
-else if(d.bced)scEditCode(d.bced);
-else if(d.bcdel){if(t.dataset.sure){w(deleteDoc(doc(db,"barcodes",d.bcdel)))}else{t.dataset.sure="1";t.textContent="Sim?";t.style.width="auto";t.style.padding="0 8px"}}
 else if(d.rp!==undefined)w(deleteDoc(doc(db,"pantry",d.rp)));
 else if(d.inc!==undefined)bump(d.inc,1);
 else if(d.dec!==undefined)bump(d.dec,-1);
@@ -512,95 +519,6 @@ else if(d.edit){const r=state.recipes.find(x=>x.id===d.edit);editing=r.id;draft=
 else if(d.del){if(t.dataset.sure){w(deleteDoc(doc(db,"recipes",d.del)))}else{t.dataset.sure="1";t.textContent="Confirmar exclusão?"}}
 else{const h=t.closest("[data-tg]");if(h){const id=h.dataset.tg;if(opened.has(id))opened.delete(id);else opened.add(id);render()}}
 });
-$("top").addEventListener("click",e=>{if(e.target.id==="out")signOut(auth)});
-/* leitor de código de barras (dicionário próprio, sem IA) */
-let scStream=null,scTimer=null,scReader=null,scMode="in",scPaused=false,scLast={c:"",t:0},scLog=[],scEdit=false,scPending="";
-const ZXURL="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
-function bcKey(x){return String(x).replace(/\D/g,"").replace(/^0+/,"")}
-function loadZX(){return new Promise((ok,no)=>{if(window.ZXing)return ok();const el=document.createElement("script");el.src=ZXURL;el.onload=ok;el.onerror=()=>no(new Error("biblioteca de leitura não carregou"));document.head.appendChild(el)})}
-function scMsg(t){$("scMsg").textContent=t}
-function scShowLog(){$("scLog").innerHTML=scLog.map(x=>"<div>"+esc(x)+"</div>").join("")}
-function scSetMode(m){scMode=m;$("scIn").className="btn"+(m==="in"?"":" g");$("scOut").className="btn"+(m==="out"?"":" g")}
-function scApply(k,mode){
-const c=state.codes[k],id=slug(c.n,c.u),q=qtyTxt({a:c.a,u:c.u});
-const ex=state.pantry.find(p=>p.id===id)||state.pantry.find(p=>UN[p.u][2]===UN[c.u][2]&&nkey(p.n)===nkey(c.n))||state.pantry.find(p=>nkey(p.n)===nkey(c.n));
-if(mode==="in"){
-if(!ex){savePantryItem({id:id,n:c.n,a:c.a,u:c.u});return"＋ "+c.n+" ("+q+") adicionado à despensa"}
-if(c.a===null)return c.n+" já está na despensa";
-const cv=convert(ex.eqs,c.a,c.u,ex.u);
-if(cv===null)return c.n+": sem equivalência entre "+UN[c.u][0]+" e "+UN[ex.u][0]+" para somar. Cadastre na despensa (toque no nome do item).";
-const add=Math.round(cv*1000)/1000,ref=doc(db,"pantry",ex.id);
-w(ex.a===null?updateDoc(ref,{a:add}):updateDoc(ref,{a:increment(add)}));
-return"＋ "+c.n+": +"+q}
-if(!ex)return c.n+" não está na despensa";
-if(c.a===null)return c.n+": cadastre uma quantidade no código para poder descontar";
-if(ex.a===null)return c.n+": o item está sem quantidade, nada a descontar";
-const cv2=convert(ex.eqs,c.a,c.u,ex.u);
-if(cv2===null)return c.n+": sem equivalência entre "+UN[c.u][0]+" e "+UN[ex.u][0]+" para descontar. Cadastre na despensa (toque no nome do item).";
-const sub=Math.round(cv2*1000)/1000,ref2=doc(db,"pantry",ex.id);
-if(ex.a-sub<=1e-9){w(updateDoc(ref2,{a:0}));return"－ "+c.n+": acabou (0)"}
-w(updateDoc(ref2,{a:increment(-sub)}));return"－ "+c.n+": −"+q}
-function scRegister(k,existing,editOnly){
-scPaused=true;scEdit=editOnly;scPending=k;
-const c=existing||state.codes[k]||{n:"",a:1,u:"un"};
-$("scRegT").textContent=(existing||state.codes[k]?"Editar código ":"Código novo: ")+k;
-$("scRn").value=c.n;$("scRa").value=c.a===null?"":fmt(c.a);
-$("scRu").innerHTML=Object.keys(UN).map(u=>'<option value="'+u+'"'+(u===c.u?" selected":"")+">"+UN[u][0]+"</option>").join("");
-$("scReg").hidden=false;
-scMsg(editOnly?"Edite os dados deste código.":"Código ainda não cadastrado. Diga o que é e quanto vem na embalagem.");
-setTimeout(()=>$("scRn").focus(),50)}
-function scGot(raw,manual){
-const k=bcKey(raw);if(!k)return;
-const now=Date.now();if(!manual&&k===scLast.c&&now-scLast.t<3000)return;
-scLast={c:k,t:now};
-if(navigator.vibrate){try{navigator.vibrate(60)}catch(e){}}
-if(state.codes[k]){const m=scApply(k,scMode);scLog.unshift(m);scLog=scLog.slice(0,6);scShowLog();scMsg(m)}
-else scRegister(k,null,false)}
-async function scCam(){
-try{
-if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("câmera indisponível neste navegador");
-let det=null;
-if("BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]})}catch(e){det=null}}
-if(det){
-scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-const v=$("scVideo");v.srcObject=scStream;await v.play();
-scTimer=setInterval(async()=>{if(scPaused||!scStream)return;try{const r=await det.detect(v);if(r.length)scGot(r[0].rawValue)}catch(e){}},300)
-}else{
-await loadZX();
-const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
-scReader=new ZXing.BrowserMultiFormatReader(h,300);
-await scReader.decodeFromConstraints({video:{facingMode:{ideal:"environment"}},audio:false},"scVideo",res=>{if(res&&!scPaused)scGot(res.getText())})}
-scMsg("Aponte a câmera para o código de barras.")
-}catch(e){scMsg("Não consegui usar a câmera ("+(e.name||e.message)+"). Você pode digitar o código abaixo ou usar um leitor de código de barras.")}}
-function scStop(){
-if(scTimer){clearInterval(scTimer);scTimer=null}
-if(scReader){try{scReader.reset()}catch(e){}scReader=null}
-if(scStream){scStream.getTracks().forEach(t=>t.stop());scStream=null}
-try{$("scVideo").srcObject=null}catch(e){}}
-function scClose(){scStop();$("scan").hidden=true;document.body.style.overflow=""}
-async function scOpen(){
-$("scan").hidden=false;document.body.style.overflow="hidden";$("scVideo").hidden=false;
-$("scDl").innerHTML=dlHtml("dl2");scSetMode(scMode);scPaused=false;scLog=[];scShowLog();$("scReg").hidden=true;$("scCode").value="";
-scMsg("Abrindo a câmera…");await scCam()}
-function scEditCode(k){
-scStop();$("scan").hidden=false;document.body.style.overflow="hidden";$("scVideo").hidden=true;
-$("scDl").innerHTML=dlHtml("dl2");scLog=[];scShowLog();$("scCode").value="";scRegister(k,state.codes[k],true)}
-$("scIn").onclick=()=>scSetMode("in");
-$("scOut").onclick=()=>scSetMode("out");
-$("scClose").onclick=scClose;
-const scManual=()=>{scGot($("scCode").value,true);$("scCode").value=""};
-$("scGo").onclick=scManual;
-$("scCode").addEventListener("keydown",e=>{if(e.key==="Enter")scManual()});
-$("scRsave").onclick=()=>{
-const n=$("scRn").value.trim(),a=numOf($("scRa").value.trim()),u=$("scRu").value;
-if(!n){scMsg("Informe o nome do produto.");return}
-const k=scPending,c={n:cap(n),a:a,u:u};
-state.codes[k]=c;w(setDoc(doc(db,"barcodes",k),{n:c.n,a:c.a,u:c.u}));
-$("scReg").hidden=true;
-if(scEdit){scClose();render();return}
-const m=scApply(k,scMode);scLog.unshift(m);scLog=scLog.slice(0,6);scShowLog();scMsg(m);
-scLast={c:k,t:Date.now()};scPaused=false};
-$("scRcan").onclick=()=>{$("scReg").hidden=true;scPaused=false;scLast.t=Date.now();if(scEdit){scClose()}else scMsg("Aponte a câmera para o código de barras.")};
 render();
 </script>
 </body>
